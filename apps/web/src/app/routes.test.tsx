@@ -37,13 +37,6 @@ describe('rutas y guardas', () => {
     expect(await screen.findByRole('heading', { name: 'Sensores' })).toBeInTheDocument();
   });
 
-  it('las secciones diferidas muestran un estado de carga y luego su contenido', async () => {
-    const services = createTestServices();
-    await loginAs(services, 'admin');
-    renderApp(services, '/sensores');
-    expect(await screen.findByRole('heading', { name: 'Sensores', level: 1 })).toBeInTheDocument();
-  });
-
   it('ruta desconocida muestra "Página no encontrada"', async () => {
     const services = createTestServices();
     await loginAs(services, 'admin');

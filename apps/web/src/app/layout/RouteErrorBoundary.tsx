@@ -15,7 +15,7 @@ interface State {
 
 /** Un chunk que no se descarga (p. ej. tras publicar una versión nueva) no se arregla reintentando: hay que recargar. */
 export function isChunkLoadError(error: Error): boolean {
-  return /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/i.test(
+  return /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS/i.test(
     error.message,
   );
 }

@@ -1,9 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, PASSWORD, RESIDENTE, expectHome, login, waitForAppData } from './helpers';
+import { ADMIN, PASSWORD, RESIDENTE, expectHome, isHeavyTwinAsset, login, pathAndQuery, waitForAppData } from './helpers';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
-const isHeavyAsset = (path: string) => path.startsWith('/models/') || path.startsWith('/3d/');
 
 async function openTwin(page: Page, path = '/gemelo') {
   await login(page, ADMIN, PASSWORD, '/login?escenario=critico');
@@ -100,7 +99,7 @@ test('accesibilidad del visor en modo oscuro', async ({ page }) => {
 
 test('sin WebGL: plan B con enlace a la tabla y sin descargar el modelo', async ({ page }) => {
   const requests: string[] = [];
-  page.on('request', (r) => requests.push(new URL(r.url()).pathname));
+  page.on('request', (r) => requests.push(pathAndQuery(r.url())));
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     const webgl = ['webgl', 'webgl2', 'experimental-webgl'];
@@ -115,7 +114,7 @@ test('sin WebGL: plan B con enlace a la tabla y sin descargar el modelo', async 
   await expect(page.getByText('El visor 3D no está disponible en este dispositivo')).toBeVisible();
   await page.getByRole('link', { name: 'Ver la tabla de sensores' }).click();
   await expect(page).toHaveURL(/\/sensores/);
-  expect(requests.filter(isHeavyAsset)).toEqual([]);
+  expect(requests.filter(isHeavyTwinAsset)).toEqual([]);
 });
 
 test('si falla la descarga del modelo se puede reintentar', async ({ page }) => {
@@ -132,10 +131,10 @@ test('si falla la descarga del modelo se puede reintentar', async ({ page }) => 
 
 test('el residente no ve el 3D ni descarga el modelo', async ({ page }) => {
   const requests: string[] = [];
-  page.on('request', (r) => requests.push(new URL(r.url()).pathname));
+  page.on('request', (r) => requests.push(pathAndQuery(r.url())));
   await login(page, RESIDENTE);
   await expectHome(page);
   await page.goto('/gemelo');
   await expect(page.getByRole('heading', { name: 'Sin permiso' })).toBeVisible();
-  expect(requests.filter(isHeavyAsset)).toEqual([]);
+  expect(requests.filter(isHeavyTwinAsset)).toEqual([]);
 });

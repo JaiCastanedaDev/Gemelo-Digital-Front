@@ -6,13 +6,13 @@ import { ComfortPage } from '../features/comfort/ComfortPage';
 import { ConsumptionPage } from '../features/consumption/ConsumptionPage';
 import { HomePage } from '../features/home/HomePage';
 import { MaintenancePage } from '../features/maintenance/MaintenancePage';
+import { ReportsPage } from '../features/reports/ReportsPage';
 import { SensorsPage } from '../features/sensors/SensorsPage';
 import { StructuralPage } from '../features/structural/StructuralPage';
 import { RequireAuth } from './guards/RequireAuth';
 import { RequireRole } from './guards/RequireRole';
 import { AppShell } from './layout/AppShell';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { PendingSection } from './pages/PendingSection';
 
 const Twin3DPage = lazy(() => import('../features/twin3d/Twin3DPage'));
 
@@ -43,7 +43,7 @@ export function AppRoutes() {
           />
           <Route path="sensores" element={<SensorsPage />} />
           <Route path="mantenimiento" element={<MaintenancePage />} />
-          <Route path="reportes" element={<PendingSection title="Reportes" />} />
+          <Route path="reportes" element={<ReportsPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

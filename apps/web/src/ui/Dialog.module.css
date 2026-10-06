@@ -1,0 +1,10 @@
+.backdrop { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: var(--space-4); background: rgb(0 0 0 / 0.5); }
+.dialog { position: relative; display: grid; gap: var(--space-4); width: min(100%, 520px); max-height: calc(100vh - var(--space-8)); overflow-y: auto; padding: var(--space-6); border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: 0 16px 48px rgb(0 0 0 / 0.3); }
+.dialog[data-size='wide'] { width: min(100%, 880px); }
+.dialog h2 { margin: 0; padding-right: 48px; font-size: 1.25rem; }
+.dialog h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.body { display: grid; gap: var(--space-4); min-width: 0; }
+.footer { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: flex-end; }
+.close { position: absolute; top: var(--space-4); right: var(--space-4); display: grid; place-items: center; min-width: 44px; min-height: 44px; border: none; border-radius: var(--radius); background: transparent; color: var(--text-muted); cursor: pointer; }
+.close:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.close:disabled { opacity: 0.5; cursor: not-allowed; }

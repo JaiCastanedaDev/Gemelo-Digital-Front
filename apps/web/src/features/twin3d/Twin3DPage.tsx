@@ -15,7 +15,7 @@ import { TwinToolbar } from './TwinToolbar';
 import { UnlocatedSensors } from './UnlocatedSensors';
 import { readTwinView, withTwinView, type TwinCategory } from './model/twinView';
 import { TwinViewport } from './TwinViewport';
-import { useMediaQuery } from './useMediaQuery';
+import { useMediaQuery } from '../../ui/useMediaQuery';
 import { useTwinScene } from './useTwinScene';
 import { useTwinEnvironment } from './twinEnvironment';
 import styles from './Twin3D.module.css';

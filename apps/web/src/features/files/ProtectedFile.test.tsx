@@ -52,4 +52,17 @@ describe('ProtectedFile', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('img', { name: 'Evidencia de la tarea' })).toBeInTheDocument();
   });
+  it('un tipo no PDF (text/html) solo se ofrece para descargar, nunca para abrir', async () => {
+    server.use(http.get('*/api/v1/uploads/:name', () => new HttpResponse('<script>1</script>', { headers: { 'Content-Type': 'text/html' } })));
+    await show('/api/v1/uploads/x.html');
+    expect(await screen.findByRole('button', { name: 'Descargar' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Abrir en una pestaña nueva' })).not.toBeInTheDocument();
+  });
+  it('un SVG no se pinta como imagen: solo descarga', async () => {
+    server.use(http.get('*/api/v1/uploads/:name', () => new HttpResponse('<svg xmlns="http://www.w3.org/2000/svg"/>', { headers: { 'Content-Type': 'image/svg+xml' } })));
+    await show('/api/v1/uploads/x.svg');
+    expect(await screen.findByRole('button', { name: 'Descargar' })).toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Abrir en una pestaña nueva' })).not.toBeInTheDocument();
+  });
 });

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from './Dialog';
 
@@ -58,6 +58,30 @@ describe('Dialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(opener).toHaveFocus();
+  });
+  it('con StrictMode devuelve el foco una sola vez y mantiene la trampa de Tab', async () => {
+    const onClose = vi.fn();
+    render(
+      <StrictMode>
+        <Harness onClose={onClose} />
+      </StrictMode>,
+    );
+    const opener = screen.getByRole('button', { name: 'Abrir' });
+    await userEvent.click(opener);
+    expect(screen.getByLabelText('Descripción')).toHaveFocus();
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(screen.getByLabelText('Descripción')).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(opener).toHaveFocus();
+  });
+  it('Escape estando ocupado no mueve el foco', async () => {
+    render(<Harness busy />);
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir' }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByLabelText('Descripción')).toHaveFocus();
   });
   it('mientras está ocupado no se cierra con Escape ni con "Cerrar"', async () => {
     const onClose = vi.fn();

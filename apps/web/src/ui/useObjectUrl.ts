@@ -1,16 +1,24 @@
 import { useEffect, useState } from 'react';
 
-/** URL `blob:` de un Blob; se revoca al cambiar de blob y al desmontar. */
+interface Pair {
+  blob: Blob;
+  url: string;
+}
+
+/**
+ * URL `blob:` de un Blob; se revoca al cambiar de blob y al desmontar.
+ * Solo se devuelve la URL que corresponde al blob actual (nunca una ya revocada).
+ */
 export function useObjectUrl(blob: Blob | null | undefined): string | null {
-  const [url, setUrl] = useState<string | null>(null);
+  const [pair, setPair] = useState<Pair | null>(null);
   useEffect(() => {
     if (!blob) {
-      setUrl(null);
+      setPair(null);
       return;
     }
     const created = URL.createObjectURL(blob);
-    setUrl(created);
+    setPair({ blob, url: created });
     return () => URL.revokeObjectURL(created);
   }, [blob]);
-  return url;
+  return blob && pair?.blob === blob ? pair.url : null;
 }

@@ -32,15 +32,23 @@ export function ProtectedFile({ url, label }: { url: string; label: string }) {
     );
   }
   if (!objectUrl) return <p role="status">Cargando evidencia…</p>;
-  if (isImageType(file.data.type)) return <img className={styles.image} src={objectUrl} alt={label} />;
   const blob = file.data;
+  // SVG puede ejecutar scripts: se trata como cualquier otro tipo (solo descarga).
+  if (isImageType(blob.type) && blob.type !== 'image/svg+xml') {
+    return <img className={styles.image} src={objectUrl} alt={label} />;
+  }
+  // Solo un PDF se abre en pestaña nueva: un `blob:` con text/html correría en el origen de la app.
+  // Nota: la URL se revoca al desmontar y una pestaña ya abierta puede fallar al recargar; "Descargar" es la alternativa.
+  const openable = blob.type === 'application/pdf';
   return (
     <div className={styles.document}>
       <p>{label} (documento)</p>
       <div className={styles.actions}>
-        <a href={objectUrl} target="_blank" rel="noopener noreferrer">
-          Abrir en una pestaña nueva
-        </a>
+        {openable && (
+          <a href={objectUrl} target="_blank" rel="noopener noreferrer">
+            Abrir en una pestaña nueva
+          </a>
+        )}
         <Button variant="secondary" onClick={() => downloadBlob(blob, fileNameOf(url))}>
           Descargar
         </Button>

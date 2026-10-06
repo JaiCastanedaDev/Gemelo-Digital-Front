@@ -55,6 +55,10 @@ Por qué cada permiso no estándar:
 
 Toda ruta que no corresponda a un archivo existente debe responder `index.html` con código 200 (p. ej. nginx: `try_files $uri /index.html;`). No aplicar el fallback a `/assets/`, `/3d/` ni `/models/`: un archivo faltante debe dar 404.
 
+## Subida de evidencias y límite del proxy
+
+Las evidencias de mantenimiento pesan hasta 5 MB. Si un proxy inverso (API en el mismo origen, `VITE_API_BASE_URL` vacío) está delante del backend, su límite de cuerpo debe ser mayor que el del backend: en nginx, `client_max_body_size 6m;` (el valor por defecto es 1 MB y rechazaría con 413 archivos válidos de 2 MB). La interfaz distingue ambos casos: "El archivo supera 5 MB." solo si el backend responde `UPLOAD_TOO_LARGE`; cualquier otro 413 se muestra como "El servidor rechazó el archivo por su tamaño.".
+
 ## Modo con backend real
 
 - Desarrollo contra un API local: `pnpm dev:api` (usa `apps/web/.env.api`, `VITE_API_BASE_URL=http://localhost:3000`, sin mocks).

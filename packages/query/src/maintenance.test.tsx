@@ -1,4 +1,4 @@
-import type { Api, MaintenanceTask } from '@gd/api';
+import { ApiError, type Api, type MaintenanceTask } from '@gd/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -47,6 +47,26 @@ describe('hooks de mantenimiento', () => {
     expect(invalidate).toHaveBeenCalledTimes(2);
   });
 
+  it('un 409 al completar invalida las listas; otros errores no', async () => {
+    const complete = vi.fn(async () => {
+      throw new ApiError({ status: 409, code: 'ALREADY_DONE', message: 'x' });
+    });
+    const { client, wrapper } = setup({ maintenance: { complete } });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const completed = renderHook(() => useCompleteTask(), { wrapper });
+    act(() => completed.result.current.mutate({ id: 't1', file: { size: 1 } }));
+    await waitFor(() => expect(completed.result.current.isError).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.maintenance.all() });
+
+    complete.mockImplementation(async () => {
+      throw new ApiError({ status: 500, code: 'X', message: 'x' });
+    });
+    invalidate.mockClear();
+    act(() => completed.result.current.mutate({ id: 't1', file: { size: 1 } }));
+    await waitFor(() => expect(completed.result.current.error).toMatchObject({ status: 500 }));
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
   it('el archivo protegido no se pide sin URL y no se reintenta', async () => {
     const protectedFile = vi.fn(async () => new Blob(['x']));
     const { wrapper } = setup({ files: { protected: protectedFile } });
@@ -61,8 +81,9 @@ describe('hooks de mantenimiento', () => {
     const structuralHealth = vi.fn(async () => new Blob(['%PDF']));
     const { wrapper } = setup({ reports: { structuralHealth } });
     const { result } = renderHook(() => useStructuralReport(), { wrapper });
-    act(() => result.current.mutate({ desde: '2026-09-06', hasta: '2026-10-06' }));
+    const controller = new AbortController();
+    act(() => result.current.mutate({ desde: '2026-09-06', hasta: '2026-10-06', signal: controller.signal }));
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(structuralHealth).toHaveBeenCalledWith({ desde: '2026-09-06', hasta: '2026-10-06' });
+    expect(structuralHealth).toHaveBeenCalledWith({ desde: '2026-09-06', hasta: '2026-10-06' }, controller.signal);
   });
 });

@@ -1,4 +1,4 @@
-import type { MaintenanceStatus, MaintenanceTask } from '@gd/api';
+import { ApiError, type MaintenanceStatus, type MaintenanceTask } from '@gd/api';
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query';
 import { useApi } from './ApiContext';
 import { POLL_INTERVALS_MS } from './intervals';
@@ -45,6 +45,12 @@ export function useCompleteTask(): UseMutationResult<MaintenanceTask, unknown, C
       api.maintenance.complete(id, file, { fileName, onProgress, signal }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.maintenance.all() });
+    },
+    // 409: otro administrador ya la completó; la lista local quedó vieja.
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.maintenance.all() });
+      }
     },
   });
 }

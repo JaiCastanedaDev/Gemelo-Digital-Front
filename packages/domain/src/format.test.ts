@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_VALUE, formatAxisTick, formatDate, formatDateTime, formatDay, formatNumber, formatRelative, formatTime } from './format';
+import { EMPTY_VALUE, formatAxisTick, formatDate, formatDateTime, formatDay, formatDue, formatNumber, formatRelative, formatTime } from './format';
 
 /** Intl usa espacios especiales (U+00A0, U+202F); se normalizan para comparar. */
 const n = (s: string) => s.replace(/\s/g, ' ');
@@ -73,5 +73,19 @@ describe('formatDay', () => {
     expect(formatDay('hoy')).toBe(EMPTY_VALUE);
     expect(formatDay(null)).toBe(EMPTY_VALUE);
     expect(formatDay(undefined)).toBe(EMPTY_VALUE);
+  });
+});
+
+describe('formatDue', () => {
+  it('formatea un día sin hora tal cual', () => {
+    expect(n(formatDue('2026-10-06'))).toMatch(/^6 (de )?oct.? (de )?2026$/);
+  });
+  it('formatea un instante ISO como fecha de Bogotá', () => {
+    expect(n(formatDue('2026-10-07T02:00:00Z'))).toMatch(/^6 (de )?oct.? (de )?2026$/);
+  });
+  it('devuelve el valor vacío con nulo, vacío o basura', () => {
+    expect(formatDue(null)).toBe(EMPTY_VALUE);
+    expect(formatDue('')).toBe(EMPTY_VALUE);
+    expect(formatDue('pronto')).toBe(EMPTY_VALUE);
   });
 });

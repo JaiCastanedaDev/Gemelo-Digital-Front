@@ -84,6 +84,13 @@ describe('página de mantenimiento', () => {
     expect(await screen.findByText(/^Vence el 6 (de )?oct\.? (de )?2026$/)).toBeInTheDocument();
   });
 
+  it('muestra el vencimiento cuando el backend lo envía como instante ISO', async () => {
+    resetDb('vacio');
+    db.tasks.push({ id: 'mt-9998', description: 'Limpiar tanque', status: 'PENDING', due_date: '2026-10-07T02:00:00Z' });
+    await openMaintenance();
+    expect(await screen.findByText(/^Vence el 6 (de )?oct.? (de )?2026$/)).toBeInTheDocument();
+  });
+
   it('al cerrar el diálogo el foco vuelve a "Nueva tarea"', async () => {
     await openMaintenance();
     const button = await screen.findByRole('button', { name: 'Nueva tarea' });

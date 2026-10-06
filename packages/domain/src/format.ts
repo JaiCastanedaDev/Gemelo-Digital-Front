@@ -84,3 +84,9 @@ export function formatDay(day: string | null | undefined): string {
   if (instant.getUTCFullYear() !== year || instant.getUTCMonth() !== month - 1 || instant.getUTCDate() !== date) return EMPTY_VALUE;
   return dayFormat.format(instant);
 }
+
+/** Vencimiento: día sin hora (`YYYY-MM-DD`) o instante ISO (fecha de Bogotá); '—' si no se puede leer. */
+export function formatDue(value: string | null | undefined): string {
+  const day = formatDay(value);
+  return day !== EMPTY_VALUE ? day : formatDate(value);
+}

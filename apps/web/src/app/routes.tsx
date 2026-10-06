@@ -5,6 +5,7 @@ import { LoginPage } from '../features/auth/LoginPage';
 import { ComfortPage } from '../features/comfort/ComfortPage';
 import { ConsumptionPage } from '../features/consumption/ConsumptionPage';
 import { HomePage } from '../features/home/HomePage';
+import { MaintenancePage } from '../features/maintenance/MaintenancePage';
 import { SensorsPage } from '../features/sensors/SensorsPage';
 import { StructuralPage } from '../features/structural/StructuralPage';
 import { RequireAuth } from './guards/RequireAuth';
@@ -41,7 +42,7 @@ export function AppRoutes() {
             }
           />
           <Route path="sensores" element={<SensorsPage />} />
-          <Route path="mantenimiento" element={<PendingSection title="Mantenimiento" />} />
+          <Route path="mantenimiento" element={<MaintenancePage />} />
           <Route path="reportes" element={<PendingSection title="Reportes" />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />

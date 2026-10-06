@@ -1,0 +1,121 @@
+import type { MaintenanceTask } from '@gd/api';
+import { sortTasks } from '@gd/domain';
+import { useMaintenance } from '@gd/query';
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useSearchParams } from 'react-router';
+import { Button } from '../../ui/Button';
+import { DataState } from '../../ui/DataState';
+import { useMediaQuery } from '../../ui/useMediaQuery';
+import { useNow } from '../../ui/useNow';
+import { CreateTaskDialog } from './CreateTaskDialog';
+import styles from './Maintenance.module.css';
+import { TAB_LABEL, TAB_STATUS, TASK_TABS, readMaintenanceView, withMaintenanceView, type TaskTab } from './maintenanceView';
+import { TaskList } from './TaskList';
+
+const LIST_LABEL: Record<TaskTab, string> = {
+  pendientes: 'Tareas pendientes',
+  progreso: 'Tareas en progreso',
+  completadas: 'Tareas completadas',
+};
+const EMPTY_LABEL: Record<TaskTab, string> = {
+  pendientes: 'No hay tareas pendientes.',
+  progreso: 'No hay tareas en progreso.',
+  completadas: 'No hay tareas completadas.',
+};
+
+export function MaintenancePage() {
+  const [params, setParams] = useSearchParams();
+  const view = readMaintenanceView(params);
+  const tasks = useMaintenance(); // una sola consulta; las pestañas filtran en el cliente (conteos y cambio instantáneo)
+  const now = useNow();
+  const wide = useMediaQuery('(min-width: 768px)');
+  const tabRefs = useRef<Partial<Record<TaskTab, HTMLButtonElement | null>>>({});
+  // Los diálogos de completar y ver evidencia llegan en la Task 7; por ahora solo se guarda la selección.
+  const [, setCompleting] = useState<MaintenanceTask | null>(null);
+  const [, setViewing] = useState<MaintenanceTask | null>(null);
+
+  const byTab = useMemo(() => {
+    const all = tasks.data ?? [];
+    return Object.fromEntries(
+      TASK_TABS.map((tab) => [tab, sortTasks(all.filter((t) => t.status === TAB_STATUS[tab]), now)]),
+    ) as Record<TaskTab, MaintenanceTask[]>;
+  }, [tasks.data, now]);
+
+  const selectTab = (tab: TaskTab) => setParams(withMaintenanceView(params, { tab }), { replace: true });
+  const closeForm = () => setParams(withMaintenanceView(params, { creating: false }), { replace: true });
+
+  function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const next = TASK_TABS[(index + step + TASK_TABS.length) % TASK_TABS.length];
+    if (!next) return;
+    tabRefs.current[next]?.focus();
+    selectTab(next);
+  }
+
+  const active = view.tab;
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.toolbar}>
+        <h1>Mantenimiento</h1>
+        {wide ? (
+          <Button onClick={() => setParams(withMaintenanceView(params, { creating: true }))}>Nueva tarea</Button>
+        ) : (
+          <p className={styles.note}>Disponible en tablet o escritorio</p>
+        )}
+      </header>
+
+      <div className={styles.tabs} role="tablist" aria-label="Estado de las tareas">
+        {TASK_TABS.map((tab, index) => (
+          <button
+            key={tab}
+            ref={(el) => {
+              tabRefs.current[tab] = el;
+            }}
+            type="button"
+            role="tab"
+            id={`tab-${tab}`}
+            aria-selected={active === tab}
+            aria-controls={`panel-${tab}`}
+            tabIndex={active === tab ? 0 : -1}
+            onClick={() => selectTab(tab)}
+            onKeyDown={(e) => onTabKeyDown(e, index)}
+          >
+            {TAB_LABEL[tab]} ({byTab[tab].length})
+          </button>
+        ))}
+      </div>
+
+      <div className={styles.panel} role="tabpanel" id={`panel-${active}`} aria-labelledby={`tab-${active}`}>
+        {active === 'progreso' && (
+          <p className={styles.note}>
+            Las tareas pasan a &apos;En progreso&apos; desde el sistema del proveedor; aquí puedes completarlas con evidencia.
+          </p>
+        )}
+        <DataState
+          label="tareas de mantenimiento"
+          query={tasks}
+          isEmpty={() => byTab[active].length === 0}
+          emptyMessage={EMPTY_LABEL[active]}
+        >
+          {() => (
+            <TaskList
+              tasks={byTab[active]}
+              now={now}
+              label={LIST_LABEL[active]}
+              canAct={wide}
+              onComplete={setCompleting}
+              onViewEvidence={setViewing}
+            />
+          )}
+        </DataState>
+      </div>
+
+      {view.creating && wide && (
+        <CreateTaskDialog initialDescription={view.description} onClose={closeForm} onCreated={closeForm} />
+      )}
+    </div>
+  );
+}

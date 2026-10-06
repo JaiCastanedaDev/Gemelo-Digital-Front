@@ -11,3 +11,5 @@ export * from './downsample';
 export * from './consumption';
 export * from './density';
 export * from './comfort';
+export * from './maintenance';
+export * from './reports';

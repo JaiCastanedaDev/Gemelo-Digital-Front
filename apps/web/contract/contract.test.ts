@@ -6,6 +6,7 @@ import {
   createHttpClient,
   createSessionManager,
   maintenanceTaskSchema,
+  resolveApiUrl,
 } from '@gd/api';
 import { describe, expect, it } from 'vitest';
 
@@ -31,6 +32,25 @@ async function client(credentials: { email: string; password: string }) {
 
 async function raw(path: string, token: string | null) {
   return fetch(`${BASE}/api/v1${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+}
+
+/** La evidencia debe pasar la misma guarda que usa la app, descargarse con `api.files.protected` y exigir token y rol ADMIN. */
+async function expectEvidenceReachable(
+  api: Awaited<ReturnType<typeof client>>['api'],
+  session: Awaited<ReturnType<typeof client>>['session'],
+  evidenceUrl: string,
+) {
+  const url = resolveApiUrl(BASE, evidenceUrl);
+  expect(url, `evidence_url "${evidenceUrl}" no pasa resolveApiUrl: la app no podría abrirla`).not.toBeNull();
+  const blob = await api.files.protected(evidenceUrl);
+  expect(blob).toBeInstanceOf(Blob);
+  expect(blob.type.split(';')[0]?.trim().toLowerCase()).toMatch(/^(image\/|application\/pdf$)/);
+  expect((await fetch(url ?? '')).status).toBe(401);
+  expect((await fetch(url ?? '', { headers: { Authorization: `Bearer ${session.getAccessToken() ?? ''}` } })).status).toBe(200);
+  const resident = await client(RESIDENT);
+  expect(
+    (await fetch(url ?? '', { headers: { Authorization: `Bearer ${resident.session.getAccessToken() ?? ''}` } })).status,
+  ).toBe(403);
 }
 
 describe.skipIf(!enabled)('contrato con el backend real', () => {
@@ -100,15 +120,11 @@ describe.skipIf(!enabled)('contrato con el backend real', () => {
     expect(new TextDecoder().decode((await response.arrayBuffer()).slice(0, 5))).toBe('%PDF-');
   });
 
-  it('una evidencia requiere token y rol ADMIN', async () => {
+  it('una evidencia pasa la guarda de URL de la app, se descarga por la ruta de la app y exige token y rol ADMIN', async (ctx) => {
     const { api, session } = await client(ADMIN);
     const done = (await api.maintenance.list('DONE')).find((t) => t.evidence_url);
-    if (!done?.evidence_url) return; // sin tareas completadas no hay qué verificar
-    const path = done.evidence_url.replace(/^.*\/api\/v1/, '');
-    expect((await raw(path, null)).status).toBe(401);
-    expect((await raw(path, session.getAccessToken())).status).toBe(200);
-    const resident = await client(RESIDENT);
-    expect((await raw(path, resident.session.getAccessToken())).status).toBe(403);
+    if (!done?.evidence_url) return ctx.skip(); // sin tareas completadas no hay qué verificar
+    await expectEvidenceReachable(api, session, done.evidence_url);
   });
 
   describe.skipIf(!WRITES)('operaciones que escriben (CONTRACT_ALLOW_WRITES=1)', () => {
@@ -146,12 +162,13 @@ describe.skipIf(!enabled)('contrato con el backend real', () => {
       const done = maintenanceTaskSchema.parse(await ok.json());
       expect(done.status).toBe('DONE');
       expect(done.evidence_url).toBeTruthy();
+      await expectEvidenceReachable(api, session, done.evidence_url ?? '');
     });
 
-    it('acusar una alerta devuelve la alerta de administrador', async () => {
+    it('acusar una alerta devuelve la alerta de administrador', async (ctx) => {
       const { api, session } = await client(ADMIN);
       const open = (await api.alerts.listAdmin({ acknowledged: false })).data[0];
-      if (!open) return;
+      if (!open) return ctx.skip();
       await api.alerts.ack(open.alert_id);
       const body = await (await raw('/alerts', session.getAccessToken())).json();
       expect(alertListAdminSchema.safeParse(body).success).toBe(true);

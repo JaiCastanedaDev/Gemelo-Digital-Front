@@ -165,6 +165,25 @@ describe('página de mantenimiento', () => {
     expect(screen.getAllByText('Disponible en tablet o escritorio').length).toBeGreaterThan(0);
   });
 
+  it('completar una tarea la mueve a "Completadas" y deja ver su evidencia', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:test/1');
+    URL.revokeObjectURL = vi.fn();
+    await openMaintenance();
+    const list = await screen.findByRole('list', { name: 'Tareas pendientes' });
+    await userEvent.click(within(list).getAllByRole('button', { name: /^Completar: / })[1]!);
+    const dialog = within(screen.getByRole('dialog', { name: 'Completar tarea' }));
+    await userEvent.upload(dialog.getByLabelText(/^Evidencia/), new File([new Uint8Array(8)], 'foto.png', { type: 'image/png' }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Completar tarea' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('Tarea completada.')).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Completadas (3)' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Completadas (3)' }));
+    const done = await screen.findByRole('list', { name: 'Tareas completadas' });
+    await userEvent.click(within(done).getAllByRole('button', { name: /^Ver evidencia: / })[0]!);
+    const evidence = within(await screen.findByRole('dialog', { name: 'Evidencia' }));
+    expect(await evidence.findByRole('img')).toHaveAttribute('src', 'blob:test/1');
+  });
+
   it('el residente no entra ni consulta mantenimiento', async () => {
     const services = await openMaintenance('/mantenimiento', 'residente');
     expect(await screen.findByRole('heading', { name: 'Sin permiso' })).toBeInTheDocument();

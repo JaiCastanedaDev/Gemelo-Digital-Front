@@ -7,7 +7,9 @@ import { Button } from '../../ui/Button';
 import { DataState } from '../../ui/DataState';
 import { useMediaQuery } from '../../ui/useMediaQuery';
 import { useNow } from '../../ui/useNow';
+import { CompleteTaskDialog } from './CompleteTaskDialog';
 import { CreateTaskDialog } from './CreateTaskDialog';
+import { EvidenceDialog } from './EvidenceDialog';
 import styles from './Maintenance.module.css';
 import { TAB_LABEL, TAB_STATUS, TASK_TABS, readMaintenanceView, withMaintenanceView, type TaskTab } from './maintenanceView';
 import { TaskList } from './TaskList';
@@ -33,9 +35,9 @@ export function MaintenancePage() {
   const tabId = (tab: TaskTab) => `${baseId}-tab-${tab}`;
   const panelId = `${baseId}-panel`;
   const tabRefs = useRef<Partial<Record<TaskTab, HTMLButtonElement | null>>>({});
-  // Los diálogos de completar y ver evidencia llegan en la Task 7; por ahora solo se guarda la selección.
-  const [, setCompleting] = useState<MaintenanceTask | null>(null);
-  const [, setViewing] = useState<MaintenanceTask | null>(null);
+  const [completing, setCompleting] = useState<MaintenanceTask | null>(null);
+  const [viewing, setViewing] = useState<MaintenanceTask | null>(null);
+  const [notice, setNotice] = useState('');
 
   const byTab = useMemo(() => {
     const all = tasks.data ?? [];
@@ -74,6 +76,10 @@ export function MaintenancePage() {
           <p className={styles.note}>Disponible en tablet o escritorio</p>
         )}
       </header>
+
+      <p role="status" aria-live="polite" className={styles.note}>
+        {notice}
+      </p>
 
       <div className={styles.tabs} role="tablist" aria-label="Estado de las tareas">
         {TASK_TABS.map((tab, index) => (
@@ -124,6 +130,17 @@ export function MaintenancePage() {
       {view.creating && wide && (
         <CreateTaskDialog initialDescription={view.description} onClose={closeForm} onCreated={closeForm} />
       )}
+      {completing && (
+        <CompleteTaskDialog
+          task={completing}
+          onClose={() => setCompleting(null)}
+          onCompleted={() => {
+            setCompleting(null);
+            setNotice('Tarea completada.');
+          }}
+        />
+      )}
+      {viewing && <EvidenceDialog task={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
 }

@@ -52,6 +52,10 @@ export function installXhrFormData(): void {
       let pending = false; // serializando: la petición real aún no salió
       let aborted = false;
       let callerSetContentType = false;
+      let inFlight = false; // enviada y sin respuesta
+      let abortEvents = 0;
+      target.addEventListener('abort', () => (abortEvents += 1));
+      target.addEventListener('loadend', () => (inFlight = false));
 
       const emit = (type: 'abort' | 'error'): void => {
         target.dispatchEvent(new ProgressEvent(type));
@@ -68,6 +72,7 @@ export function installXhrFormData(): void {
             pending = false;
             if (!callerSetContentType)
               nativeSetHeader('Content-Type', `multipart/form-data; boundary=${boundary}`);
+            inFlight = true;
             nativeSend(bytes);
           },
           () => {
@@ -86,7 +91,14 @@ export function installXhrFormData(): void {
           emit('abort');
           return;
         }
+        const before = abortEvents;
+        const wasInFlight = inFlight;
         nativeAbort();
+        // El interceptor de MSW no emite 'abort' si el handler aún no respondió; el navegador sí.
+        if (wasInFlight && abortEvents === before) {
+          inFlight = false;
+          emit('abort');
+        }
       };
 
       const setRequestHeader = (name: string, value: string): void => {

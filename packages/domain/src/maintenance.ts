@@ -71,12 +71,23 @@ export function validateDescription(text: string): DescriptionIssue | null {
   return null;
 }
 
-/** Texto que llega por URL (`?descripcion=`): sin caracteres de control, recortado y acotado. */
+/** Caracteres invisibles que no aportan texto: guion blando, espacios de ancho cero, marcas direccionales y de aislamiento (bidi). */
+const INVISIBLE = /[­​-‏‪-‮⁠-⁤⁦-⁯﻿]/gu;
+
+/**
+ * Texto que llega por URL (`?descripcion=`): sin caracteres de control (C0 y C1) ni invisibles/bidi, recortado y
+ * acotado. El límite cuenta como `validateDescription` (unidades UTF-16) pero nunca parte un par sustituto.
+ */
 export function cleanDescription(raw: string): string {
   let out = '';
-  for (const char of raw) {
+  for (const char of raw.replace(INVISIBLE, '')) {
     const code = char.codePointAt(0) ?? 0;
-    out += code < 32 || code === 127 ? ' ' : char;
+    out += code < 32 || (code >= 127 && code <= 159) ? ' ' : char;
   }
-  return out.replace(/\s+/g, ' ').trim().slice(0, DESCRIPTION_MAX);
+  let result = '';
+  for (const char of out.replace(/\s+/g, ' ').trim()) {
+    if (result.length + char.length > DESCRIPTION_MAX) break;
+    result += char;
+  }
+  return result.trimEnd();
 }

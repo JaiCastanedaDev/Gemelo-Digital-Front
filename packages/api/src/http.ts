@@ -80,6 +80,8 @@ export interface UploadOptions<S extends z.ZodType> {
   signal?: AbortSignal;
 }
 
+const MAX_DECODE_PASSES = 16;
+
 /**
  * URL final de un recurso protegido, o null si no queda dentro de `<baseUrl>/api/v1/`.
  * El token solo viaja al backend: nunca a otro host, esquema o ruta.
@@ -110,7 +112,8 @@ export function resolveApiUrl(baseUrl: string, target: string): string | null {
   // codificados y separadores escondidos.
   for (const segment of pathname.split('/')) {
     let current = segment;
-    for (let pass = 0; pass < 3; pass += 1) {
+    for (let pass = 0; ; pass += 1) {
+      if (pass >= MAX_DECODE_PASSES) return null; // codificacion anidada sin fin: se rechaza
       if (current === '.' || current === '..' || current.includes('/') || current.includes('\\')) return null;
       let next: string;
       try {
@@ -140,6 +143,7 @@ interface SendInit {
   query?: QueryParams;
   body?: unknown;
   signal?: AbortSignal;
+  redirect?: RequestRedirect;
 }
 
 function isAbortError(error: unknown): boolean {
@@ -170,6 +174,7 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
         headers,
         body,
         signal: init.signal,
+        redirect: init.redirect,
       });
     } catch (error) {
       if (isAbortError(error)) throw error;
@@ -242,7 +247,10 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       const form = createFormData();
       form.append(upload.fieldName, upload.file, upload.fileName);
       const onAbort = () => xhr.abort();
-      const cleanup = () => upload.signal?.removeEventListener('abort', onAbort);
+      const cleanup = () => {
+        upload.signal?.removeEventListener('abort', onAbort);
+        xhr.upload.onprogress = null;
+      };
       xhr.open('POST', buildUrl(options.baseUrl, path));
       xhr.setRequestHeader('Accept', 'application/json');
       const token = options.getAccessToken();
@@ -314,7 +322,8 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     async getBlobByUrl(target, blobOptions = {}) {
       const url = resolveApiUrl(options.baseUrl, target);
       if (url === null) throw new ApiError({ status: 0, code: 'UNSAFE_URL', message: 'URL de archivo no permitida' });
-      const response = await sendUrl(url, { method: 'GET', accept: '*/*', signal: blobOptions.signal });
+      // redirect: 'error': el Bearer solo viaja a la URL ya validada, nunca a un destino al que lo redirijan.
+      const response = await sendUrl(url, { method: 'GET', accept: '*/*', signal: blobOptions.signal, redirect: 'error' });
       return response.blob();
     },
   };

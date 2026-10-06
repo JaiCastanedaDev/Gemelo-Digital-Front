@@ -238,6 +238,7 @@ describe('upload', () => {
     xhr.respond(200, { id: 't1', status: 'DONE' });
     await expect(promise).resolves.toEqual({ id: 't1', status: 'DONE' });
     expect(progress).toEqual([0.25, 1]);
+    expect(xhr.upload.onprogress).toBeNull(); // el cleanup suelta el manejador de progreso
   });
 
   it('tras un 401 renueva el token y reenvía el mismo archivo una sola vez', async () => {
@@ -339,6 +340,8 @@ describe('resolveApiUrl / getBlobByUrl', () => {
     for (const target of [
       '/api/v1/uploads/%2E%2E/x',
       '/api/v1/uploads/%252e%252e/x',
+      '/api/v1/uploads/%25252e%25252e/x',
+      '/api/v1/uploads/%2525252e%2525252e/x',
       '/api/v1/uploads/%2e/x',
       '/api/v1/uploads/..%2fadmin',
       '/api/v1/uploads/a%5cb',
@@ -374,5 +377,6 @@ describe('resolveApiUrl / getBlobByUrl', () => {
     const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, { headers: Record<string, string> }];
     expect(url).toBe('https://api.test/api/v1/uploads/a.png');
     expect(init.headers.Authorization).toBe('Bearer tok');
+    expect((init as unknown as { redirect: string }).redirect).toBe('error');
   });
 });

@@ -79,4 +79,13 @@ describe('descripción', () => {
     expect(cleanDescription('  Revisar\u0000 bomba\n\t ')).toBe('Revisar bomba');
     expect(cleanDescription('x'.repeat(600))).toHaveLength(500);
   });
+  it('quita controles C1, espacios de ancho cero y marcas bidi', () => {
+    expect(cleanDescription('Revisar​ bom‮ba⁦ ﻿lobby')).toBe('Re visar bomba lobby');
+    expect(cleanDescription('ab')).toBe('a b');
+  });
+  it('al acotar no parte un par sustituto y respeta el limite que valida validateDescription', () => {
+    const out = cleanDescription('x'.repeat(499) + '😀😀');
+    expect(out).toBe('x'.repeat(499));
+    expect(validateDescription(cleanDescription('😀'.repeat(400)))).toBeNull();
+  });
 });

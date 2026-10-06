@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApi } from './endpoints';
-import { createHttpClient } from './http';
+import { createHttpClient, type HttpClient } from './http';
 
 const alert = {
   alert_id: 'alrt-20261002-00001',
@@ -60,5 +60,18 @@ describe('createApi', () => {
     expect(call()[0]).toBe(
       'http://api.test/api/v1/sensors/acc%201/data?desde=2026-10-01T00%3A00%3A00Z&hasta=2026-10-02T00%3A00%3A00Z',
     );
+  });
+});
+
+describe('evidencias', () => {
+  it('completar una tarea sube el archivo en el campo "evidence" y los archivos protegidos usan getBlobByUrl', async () => {
+    const upload = vi.fn(async () => ({ id: 't1', description: 'x', status: 'DONE' }));
+    const getBlobByUrl = vi.fn(async () => new Blob(['x']));
+    const api = createApi({ upload, getBlobByUrl } as unknown as HttpClient);
+    const file = { size: 1 };
+    await api.maintenance.complete('t/1', file, { fileName: 'a.png' });
+    expect(upload).toHaveBeenCalledWith('/maintenance/t%2F1/complete', expect.objectContaining({ file, fieldName: 'evidence', fileName: 'a.png' }));
+    await api.files.protected('/api/v1/uploads/a.png');
+    expect(getBlobByUrl).toHaveBeenCalledWith('/api/v1/uploads/a.png', { signal: undefined });
   });
 });

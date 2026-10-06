@@ -85,6 +85,8 @@ export function createServices(options: ServicesOptions): Services {
     waitForReauth: () => session.waitForReauth(),
     validation: options.validation,
     onContractDrift: options.onContractDrift,
+    createXhr: () => new XMLHttpRequest(),
+    createFormData: () => new FormData(),
   });
   const factory =
     options.createRealtime ??

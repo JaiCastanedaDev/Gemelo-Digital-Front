@@ -56,6 +56,21 @@ export function createApi(http: HttpClient) {
         http.get('/maintenance', { schema: maintenanceListSchema, query: { status }, signal }),
       create: (input: { description: string; due_date?: string | null }) =>
         http.post('/maintenance', { schema: maintenanceTaskSchema, body: input }),
+      complete: (
+        id: string,
+        file: unknown,
+        options: { fileName?: string; onProgress?: (fraction: number) => void; signal?: AbortSignal } = {},
+      ) =>
+        http.upload(`/maintenance/${enc(id)}/complete`, {
+          schema: maintenanceTaskSchema,
+          file,
+          fieldName: 'evidence',
+          ...options,
+        }),
+    },
+    files: {
+      /** Archivo protegido (evidencia): se descarga con Bearer y nunca fuera del backend. */
+      protected: (url: string, signal?: AbortSignal) => http.getBlobByUrl(url, { signal }),
     },
     reports: {
       structuralHealth: (range: DateRange = {}, signal?: AbortSignal) =>

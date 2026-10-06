@@ -63,6 +63,21 @@ function parseRetryAfter(value: string | null): number | null {
   return Number.isFinite(seconds) && seconds >= 0 ? Math.ceil(seconds) : null;
 }
 
+export function apiErrorFromBody(status: number, body: unknown, statusText: string, retryAfter: string | null): ApiError {
+  const retryAfterSeconds = parseRetryAfter(retryAfter);
+  const parsed = errorEnvelopeSchema.safeParse(body);
+  if (parsed.success) {
+    return new ApiError({
+      status,
+      code: parsed.data.error.code,
+      message: parsed.data.error.message,
+      details: parsed.data.error.details ?? null,
+      retryAfterSeconds,
+    });
+  }
+  return new ApiError({ status, code: `HTTP_${status}`, message: statusText || 'Error desconocido', retryAfterSeconds });
+}
+
 export async function apiErrorFromResponse(response: Response): Promise<ApiError> {
   let body: unknown = null;
   try {
@@ -70,23 +85,7 @@ export async function apiErrorFromResponse(response: Response): Promise<ApiError
   } catch {
     body = null;
   }
-  const retryAfterSeconds = parseRetryAfter(response.headers.get('Retry-After'));
-  const parsed = errorEnvelopeSchema.safeParse(body);
-  if (parsed.success) {
-    return new ApiError({
-      status: response.status,
-      code: parsed.data.error.code,
-      message: parsed.data.error.message,
-      details: parsed.data.error.details ?? null,
-      retryAfterSeconds,
-    });
-  }
-  return new ApiError({
-    status: response.status,
-    code: `HTTP_${response.status}`,
-    message: response.statusText || 'Error desconocido',
-    retryAfterSeconds,
-  });
+  return apiErrorFromBody(response.status, body, response.statusText, response.headers.get('Retry-After'));
 }
 
 export function networkError(cause: unknown): ApiError {

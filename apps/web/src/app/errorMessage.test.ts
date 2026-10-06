@@ -20,4 +20,16 @@ describe('errorMessage', () => {
     expect(errorMessage(apiError(409))).toBe('del servidor');
     expect(errorMessage('???')).toMatch(/Ocurrió un error inesperado/);
   });
+
+  it('traduce los errores de subida y de evidencia', () => {
+    expect(errorMessage(new ApiError({ status: 413, code: 'UPLOAD_TOO_LARGE', message: 'x' }))).toBe('El archivo supera 5 MB.');
+    expect(errorMessage(new ApiError({ status: 413, code: 'HTTP_413', message: 'x' }))).toBe('El archivo supera 5 MB.');
+    expect(errorMessage(new ApiError({ status: 422, code: 'UPLOAD_INVALID_TYPE', message: 'x' }))).toBe(
+      'Formato no permitido. Usa JPG, PNG, WebP o PDF.',
+    );
+    expect(errorMessage(new ApiError({ status: 0, code: 'UNSAFE_URL', message: 'x' }))).toBe('No se puede abrir la evidencia.');
+    expect(errorMessage(new ApiError({ status: 0, code: 'UPLOAD_UNSUPPORTED', message: 'x' }))).toBe(
+      'Este dispositivo no permite subir archivos.',
+    );
+  });
 });

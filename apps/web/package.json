@@ -6,7 +6,7 @@
   "scripts": {
     "prepare:3d": "node scripts/copy-3d-assets.mjs",
     "model:generate": "node scripts/generate-sample-ifc.mjs",
-    "dev":"pnpm prepare:3d && vite",
+    "dev": "pnpm prepare:3d && vite",
     "dev:api": "pnpm prepare:3d && vite --mode api",
     "build": "pnpm prepare:3d && tsc --noEmit && vite build",
     "preview": "vite preview",
@@ -29,7 +29,8 @@
     "react-dom": "^19.3.0",
     "react-router": "^7.18.4",
     "three": "^0.186.1",
-    "web-ifc": "0.0.77"
+    "web-ifc": "0.0.77",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",

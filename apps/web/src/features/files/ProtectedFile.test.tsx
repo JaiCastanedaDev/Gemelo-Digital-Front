@@ -58,6 +58,22 @@ describe('ProtectedFile', () => {
     expect(await screen.findByRole('button', { name: 'Descargar' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Abrir en una pestaña nueva' })).not.toBeInTheDocument();
   });
+  it('un SVG con parámetros en el tipo tampoco se pinta como imagen', async () => {
+    server.use(http.get('*/api/v1/uploads/:name', () => new HttpResponse('<svg xmlns="http://www.w3.org/2000/svg"/>', { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8' } })));
+    await show('/api/v1/uploads/y.svg');
+    expect(await screen.findByRole('button', { name: 'Descargar' })).toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+  it('un PDF con parámetros en el tipo se ofrece para abrir', async () => {
+    server.use(http.get('*/api/v1/uploads/:name', () => new HttpResponse('%PDF-1.4 x', { headers: { 'Content-Type': 'Application/PDF; charset=binary' } })));
+    await show('/api/v1/uploads/z.pdf');
+    expect(await screen.findByRole('link', { name: 'Abrir en una pestaña nueva' })).toBeInTheDocument();
+  });
+  it('una imagen con parámetros en el tipo se muestra', async () => {
+    server.use(http.get('*/api/v1/uploads/:name', () => new HttpResponse('x', { headers: { 'Content-Type': 'Image/PNG; foo=bar' } })));
+    await show('/api/v1/uploads/w.png');
+    expect(await screen.findByRole('img', { name: 'Evidencia de la tarea' })).toBeInTheDocument();
+  });
   it('un SVG no se pinta como imagen: solo descarga', async () => {
     server.use(http.get('*/api/v1/uploads/:name', () => new HttpResponse('<svg xmlns="http://www.w3.org/2000/svg"/>', { headers: { 'Content-Type': 'image/svg+xml' } })));
     await show('/api/v1/uploads/x.svg');

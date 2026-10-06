@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router';
 import { AlertsPage } from '../features/alerts/AlertsPage';
 import { LoginPage } from '../features/auth/LoginPage';
@@ -11,6 +12,8 @@ import { RequireRole } from './guards/RequireRole';
 import { AppShell } from './layout/AppShell';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PendingSection } from './pages/PendingSection';
+
+const Twin3DPage = lazy(() => import('../features/twin3d/Twin3DPage'));
 
 export function AppRoutes() {
   return (
@@ -29,7 +32,14 @@ export function AppRoutes() {
         <Route element={<RequireRole roles={['ADMIN']} />}>
           <Route path="estructural" element={<StructuralPage />} />
           <Route path="consumos" element={<ConsumptionPage />} />
-          <Route path="gemelo" element={<PendingSection title="Gemelo 3D" />} />
+          <Route
+            path="gemelo"
+            element={
+              <Suspense fallback={<p role="status">Cargando el gemelo 3D…</p>}>
+                <Twin3DPage />
+              </Suspense>
+            }
+          />
           <Route path="sensores" element={<SensorsPage />} />
           <Route path="mantenimiento" element={<PendingSection title="Mantenimiento" />} />
           <Route path="reportes" element={<PendingSection title="Reportes" />} />

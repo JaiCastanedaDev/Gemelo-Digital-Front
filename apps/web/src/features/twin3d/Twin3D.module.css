@@ -1,0 +1,22 @@
+.page { display: grid; gap: var(--space-4); }
+.page h1 { margin: 0; }
+.intro { margin: var(--space-1) 0 0; color: var(--text-muted); }
+.notice { margin: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--status-warning-bg); color: var(--status-warning-fg); }
+.viewport {
+  position: relative;
+  width: 100%;
+  height: min(70vh, 640px);
+  min-height: 360px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.viewport[hidden] { display: none; }
+.canvasHost { position: absolute; inset: 0; }
+.overlay { position: absolute; inset: 0; display: grid; place-content: center; gap: var(--space-3); text-align: center; background: color-mix(in srgb, var(--surface) 85%, transparent); z-index: 1; }
+.progress { width: min(320px, 70vw); height: 12px; }
+.fallback { display: grid; gap: var(--space-3); padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.fallbackTitle { margin: 0; font-weight: 700; }
+.fallbackActions { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
+.fallbackActions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; }

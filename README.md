@@ -22,7 +22,7 @@ pnpm install
 |---|---|
 | `pnpm dev` | Servidor de desarrollo en http://localhost:5173 con **datos simulados** (MSW), sin backend. |
 | `pnpm dev:api` | Igual, pero contra el backend real en `http://localhost:3000` (`apps/web/.env.api`). |
-| `pnpm check` | Verificación completa: `lint`, `typecheck`, pruebas unitarias y `build` (que incluye el control del tamaño del paquete principal, máx. 500 kB). |
+| `pnpm check` | Verificación completa: `lint`, `typecheck`, pruebas unitarias y `build` (el build incluye `apps/web/scripts/check-bundle-size.mjs`, que falla si el chunk de entrada supera 500 kB). |
 | `pnpm test` | Pruebas unitarias y de componentes (Vitest + Testing Library). |
 | `pnpm e2e` | Pruebas E2E con Playwright (tablet 820 px y escritorio 1440 px) contra el servidor de desarrollo con mocks. |
 | `pnpm e2e:csp` | E2E contra el build de producción para comprobar la política de seguridad de contenido (CSP). |

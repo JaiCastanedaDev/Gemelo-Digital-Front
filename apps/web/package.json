@@ -8,7 +8,7 @@
     "model:generate": "node scripts/generate-sample-ifc.mjs",
     "dev": "pnpm prepare:3d && vite",
     "dev:api": "pnpm prepare:3d && vite --mode api",
-    "build": "pnpm prepare:3d && tsc --noEmit && vite build",
+    "build": "pnpm prepare:3d && tsc --noEmit && vite build && node scripts/check-bundle-size.mjs",
     "preview": "vite preview",
     "build:e2e": "pnpm prepare:3d && vite build --mode e2e",
     "preview:e2e": "vite preview --mode e2e --port 4173 --strictPort",

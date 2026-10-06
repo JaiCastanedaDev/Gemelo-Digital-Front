@@ -12,14 +12,12 @@ export const reportHandlers = [
     const url = new URL(request.url);
     const desde = url.searchParams.get('desde');
     const hasta = url.searchParams.get('hasta');
-    if (desde !== null || hasta !== null) {
-      const from = desde ? bogotaDayStart(desde) : null;
-      const to = hasta ? bogotaDayStart(hasta) : null;
-      if (from === null || to === null || from >= to) {
-        return errorResponse(422, 'VALIDATION_ERROR', 'Rango inválido', [
-          { path: 'desde', message: 'desde debe ser anterior a hasta' },
-        ]);
-      }
+    const from = desde ? bogotaDayStart(desde) : null;
+    const to = hasta ? bogotaDayStart(hasta) : null;
+    if (from === null || to === null || from >= to) {
+      return errorResponse(422, 'VALIDATION_ERROR', 'Rango inválido', [
+        { path: 'desde', message: 'desde debe ser anterior a hasta' },
+      ]);
     }
     return new HttpResponse(SAMPLE_PDF, {
       headers: {

@@ -28,10 +28,14 @@ function parseEvidence(body: Uint8Array, contentType: string): UploadedFile | nu
     if (headerEnd !== -1 && headerEnd < next) {
       const headers = decoder.decode(body.slice(start, headerEnd));
       if (/name="evidence"/.test(headers) && /filename="/.test(headers)) {
+        const name = /filename="([^"]*)"/.exec(headers)?.[1] ?? '';
+        const bytes = body.slice(headerEnd + separator.length, next - 2);
+        // Navegador sin archivo elegido: filename vacío y cuerpo vacío.
+        if (name === '' && bytes.length === 0) return null;
         return {
-          name: /filename="([^"]*)"/.exec(headers)?.[1] ?? 'evidencia',
+          name: name || 'evidencia',
           type: /content-type:\s*([^\r\n;]+)/i.exec(headers)?.[1]?.trim() ?? '',
-          bytes: body.slice(headerEnd + separator.length, next - 2),
+          bytes,
         };
       }
     }

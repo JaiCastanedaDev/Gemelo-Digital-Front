@@ -21,7 +21,7 @@ function setup(api: Partial<Record<keyof Api, unknown>>) {
 
 describe('hooks de mantenimiento', () => {
   it('lista por estado', async () => {
-    const list = vi.fn(async () => ({ count: 1, data: [task] }));
+    const list = vi.fn(async () => [task]);
     const { wrapper } = setup({ maintenance: { list } });
     const { result } = renderHook(() => useMaintenance('PENDING'), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));

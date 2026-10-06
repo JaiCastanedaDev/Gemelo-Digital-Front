@@ -7,7 +7,7 @@ import { queryKeys } from './keys';
 export function useMaintenance(
   status?: MaintenanceStatus,
   options: { enabled?: boolean } = {},
-): UseQueryResult<{ count: number; data: MaintenanceTask[] }> {
+): UseQueryResult<MaintenanceTask[]> {
   const api = useApi();
   return useQuery({
     queryKey: queryKeys.maintenance.list(status),

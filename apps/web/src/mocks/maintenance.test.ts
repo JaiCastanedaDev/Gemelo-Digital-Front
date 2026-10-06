@@ -95,3 +95,82 @@ describe('mock de mantenimiento', () => {
     ).rejects.toMatchObject({ status: 422 });
   });
 });
+
+describe('contrato HTTP crudo del mock', () => {
+  async function tokenAdmin(): Promise<string> {
+    const services = createTestServices();
+    await loginAs(services, 'admin');
+    return services.session.getAccessToken() ?? '';
+  }
+  const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+  const complete = (token: string, init: RequestInit) =>
+    fetch('http://localhost/api/v1/maintenance/mt-0001/complete', {
+      method: 'POST',
+      ...init,
+      headers: { ...auth(token), ...(init.headers as Record<string, string> | undefined) },
+    });
+
+  it('/uploads sin token responde 401; al residente 403 antes que 404; al admin 404', async () => {
+    expect((await fetch('http://localhost/api/v1/uploads/mt-0005-evidencia.png')).status).toBe(401);
+    const resident = await apiAs('residente');
+    await expect(resident.files.protected('/api/v1/uploads/no-existe.png')).rejects.toMatchObject({
+      status: 403,
+    });
+    const admin = await apiAs('admin');
+    await expect(admin.files.protected('/api/v1/uploads/no-existe.png')).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('completar sin parte evidence responde 422 UPLOAD_MISSING y no cambia la tarea', async () => {
+    const form = new FormData();
+    form.append('otro', 'x');
+    const res = await complete(await tokenAdmin(), { body: form });
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('UPLOAD_MISSING');
+    expect(db.tasks.find((t) => t.id === 'mt-0001')?.status).toBe('PENDING');
+  });
+
+  it('un filename vacío sin bytes (sin archivo elegido) cuenta como faltante', async () => {
+    const body =
+      '--b\r\nContent-Disposition: form-data; name="evidence"; filename=""\r\nContent-Type: application/octet-stream\r\n\r\n\r\n--b--\r\n';
+    const res = await complete(await tokenAdmin(), {
+      headers: { 'Content-Type': 'multipart/form-data; boundary=b' },
+      body,
+    });
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('UPLOAD_MISSING');
+  });
+
+  it('failNextUpload responde 500 una sola vez y el segundo intento funciona', async () => {
+    const api = await apiAs('admin');
+    db.settings.failNextUpload = true;
+    await expect(api.maintenance.complete('mt-0001', png())).rejects.toMatchObject({ status: 500 });
+    expect(db.tasks.find((t) => t.id === 'mt-0001')?.status).toBe('PENDING');
+    expect(await api.maintenance.complete('mt-0001', png())).toMatchObject({ status: 'DONE' });
+  });
+
+  it('un ?status= inválido responde 422', async () => {
+    const res = await fetch('http://localhost/api/v1/maintenance?status=NOPE', {
+      headers: auth(await tokenAdmin()),
+    });
+    expect(res.status).toBe(422);
+  });
+
+  it('el reporte con rango ausente o inválido responde 422', async () => {
+    const token = await tokenAdmin();
+    const queries = [
+      '',
+      '?desde=2026-09-01',
+      '?hasta=2026-10-01',
+      '?desde=hoy&hasta=2026-10-01',
+      '?desde=2026-10-01&hasta=2026-10-01',
+    ];
+    for (const query of queries) {
+      const res = await fetch(`http://localhost/api/v1/reports/structural_health${query}`, {
+        headers: auth(token),
+      });
+      expect(res.status, query).toBe(422);
+    }
+  });
+});

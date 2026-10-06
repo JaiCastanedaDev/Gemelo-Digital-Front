@@ -23,8 +23,7 @@ afterEach(() => {
 async function openReports(who: 'admin' | 'residente' = 'admin') {
   const services = createTestServices();
   await loginAs(services, who);
-  renderApp(services, '/reportes');
-  return services;
+  return renderApp(services, '/reportes');
 }
 
 describe('página de reportes', () => {
@@ -80,10 +79,75 @@ describe('página de reportes', () => {
     await userEvent.click(card.getByRole('button', { name: 'Generar PDF' }));
     expect(card.getByText('La fecha inicial debe ser anterior a la final.')).toBeInTheDocument();
     expect(hasta).toHaveAttribute('aria-invalid', 'true');
+    expect(card.getByRole('alert')).toHaveTextContent('La fecha inicial debe ser anterior a la final.');
+    expect(desde).toHaveFocus();
+    expect(desde).toHaveAccessibleDescription('La fecha inicial debe ser anterior a la final.');
     await userEvent.clear(hasta);
     await userEvent.type(hasta, '2026-10-09');
     await userEvent.click(card.getByRole('button', { name: 'Generar PDF' }));
     expect(card.getByText('La fecha final no puede ser posterior a hoy.')).toBeInTheDocument();
+    expect(hasta).toHaveFocus();
+    expect(downloads).toHaveLength(0);
+  });
+
+  it('el error de rango desaparece en cuanto se edita una fecha', async () => {
+    await openReports();
+    const card = within(await screen.findByRole('region', { name: 'Salud estructural' }));
+    await userEvent.click(card.getByRole('radio', { name: 'Personalizado' }));
+    const desde = card.getByLabelText('Desde');
+    await userEvent.clear(desde);
+    await userEvent.type(desde, '2026-10-06');
+    await userEvent.clear(card.getByLabelText('Hasta'));
+    await userEvent.type(card.getByLabelText('Hasta'), '2026-10-01');
+    await userEvent.click(card.getByRole('button', { name: 'Generar PDF' }));
+    expect(card.getByRole('alert')).toBeInTheDocument();
+    await userEvent.clear(desde);
+    expect(card.queryByRole('alert')).not.toBeInTheDocument();
+    expect(card.getByLabelText('Hasta')).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('"Reintentar" vuelve a pedir el mismo rango que falló, aunque el periodo cambie', async () => {
+    const requested: string[] = [];
+    let first = true;
+    server.use(
+      http.get('*/api/v1/reports/structural_health', ({ request }) => {
+        requested.push(new URL(request.url).search);
+        if (first) {
+          first = false;
+          return HttpResponse.json({ error: { code: 'X', message: 'x' } }, { status: 500 });
+        }
+        return new HttpResponse('%PDF-1.4 x', { headers: { 'Content-Type': 'application/pdf' } });
+      }),
+    );
+    await openReports();
+    const card = within(await screen.findByRole('region', { name: 'Salud estructural' }));
+    await userEvent.click(card.getByRole('button', { name: 'Generar PDF' }));
+    await card.findByRole('alert');
+    await userEvent.click(card.getByRole('radio', { name: 'Últimos 7 días' }));
+    await userEvent.click(card.getByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    expect(requested).toEqual(['?desde=2026-09-06&hasta=2026-10-06', '?desde=2026-09-06&hasta=2026-10-06']);
+    expect(downloads[0]?.name).toBe('salud-estructural_2026-09-06_2026-10-06.pdf');
+  });
+
+  it('al salir de la página con el reporte en curso lo cancela y no descarga nada', async () => {
+    let aborted = false;
+    let release: () => void = () => {};
+    server.use(
+      http.get('*/api/v1/reports/structural_health', async ({ request }) => {
+        request.signal.addEventListener('abort', () => { aborted = true; });
+        await new Promise<void>((resolve) => { release = resolve; });
+        return new HttpResponse('%PDF-1.4 x', { headers: { 'Content-Type': 'application/pdf' } });
+      }),
+    );
+    const view = await openReports();
+    const card = within(await screen.findByRole('region', { name: 'Salud estructural' }));
+    await userEvent.click(card.getByRole('button', { name: 'Generar PDF' }));
+    await card.findByRole('button', { name: 'Generando…' });
+    view.unmount();
+    await waitFor(() => expect(aborted).toBe(true));
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(downloads).toHaveLength(0);
   });
 

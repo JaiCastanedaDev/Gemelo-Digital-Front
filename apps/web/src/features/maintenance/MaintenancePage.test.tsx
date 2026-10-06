@@ -125,6 +125,8 @@ describe('página de mantenimiento', () => {
     const field = within(dialog).getByLabelText('Descripción');
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(within(dialog).getByText('Escribe al menos 3 caracteres.')).toBeInTheDocument();
+    expect(field).toHaveFocus();
+    expect(field).toHaveAccessibleDescription('Escribe al menos 3 caracteres.');
     expect(db.tasks).toHaveLength(6);
   });
 
@@ -144,6 +146,19 @@ describe('página de mantenimiento', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Crear tarea' }));
     expect(await within(dialog).findByText('La fecha no puede estar en el pasado')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Descripción')).toHaveValue('Pintar barandas');
+    const due = within(dialog).getByLabelText('Fecha de vencimiento (opcional)');
+    expect(due).toHaveFocus();
+    expect(due).toHaveAccessibleDescription('La fecha no puede estar en el pasado');
+  });
+
+  it('un error del servidor sin campos se anuncia con role="alert"', async () => {
+    server.use(http.post('*/api/v1/maintenance', () => HttpResponse.json({ error: { code: 'X', message: 'x' } }, { status: 500 })));
+    await openMaintenance();
+    await userEvent.click(await screen.findByRole('button', { name: 'Nueva tarea' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('Descripción'), 'Pintar barandas');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Crear tarea' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('El servidor tuvo un problema');
   });
 
   it('llega desde una alerta con la descripción precargada y limpia la URL al cerrar', async () => {

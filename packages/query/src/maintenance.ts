@@ -62,7 +62,7 @@ export function useProtectedFile(url: string | null): UseQueryResult<Blob> {
   });
 }
 
-export function useStructuralReport(): UseMutationResult<Blob, unknown, { desde: string; hasta: string }> {
+export function useStructuralReport(): UseMutationResult<Blob, unknown, { desde: string; hasta: string; signal?: AbortSignal }> {
   const api = useApi();
-  return useMutation({ mutationFn: (range) => api.reports.structuralHealth(range) });
+  return useMutation({ mutationFn: ({ signal, ...range }) => api.reports.structuralHealth(range, signal) });
 }

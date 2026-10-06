@@ -1,7 +1,7 @@
 import { ApiError, type MaintenanceTask } from '@gd/api';
 import { validateDescription } from '@gd/domain';
 import { useCreateTask } from '@gd/query';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../../app/errorMessage';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -24,11 +24,19 @@ export function CreateTaskDialog({ initialDescription, onClose, onCreated }: Pro
   const [description, setDescription] = useState(initialDescription);
   const [dueDate, setDueDate] = useState('');
   const [errors, setErrors] = useState<Errors>({});
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const dueRef = useRef<HTMLInputElement>(null);
   const formId = useId();
   const descriptionId = useId();
   const descriptionErrorId = useId();
   const dueId = useId();
   const dueErrorId = useId();
+
+  // Tras un error de validación (local o del servidor) el foco pasa al primer campo inválido: así se anuncia con su descripción.
+  useEffect(() => {
+    if (errors.description) descriptionRef.current?.focus();
+    else if (errors.due_date) dueRef.current?.focus();
+  }, [errors]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -74,6 +82,7 @@ export function CreateTaskDialog({ initialDescription, onClose, onCreated }: Pro
           <label htmlFor={descriptionId}>Descripción</label>
           <textarea
             id={descriptionId}
+            ref={descriptionRef}
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -90,6 +99,7 @@ export function CreateTaskDialog({ initialDescription, onClose, onCreated }: Pro
           <label htmlFor={dueId}>Fecha de vencimiento (opcional)</label>
           <input
             id={dueId}
+            ref={dueRef}
             type="date"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}

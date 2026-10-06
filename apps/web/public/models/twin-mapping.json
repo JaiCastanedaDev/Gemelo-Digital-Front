@@ -1,0 +1,137 @@
+{
+  "model_version": "sample-1",
+  "mappings": [
+    {
+      "sensor_id": "acc-t1-sotano",
+      "ifc_global_id": "0BWBFhgTRGPaWlSyhVgOes",
+      "ifc_space": null,
+      "zone": "Sótano Torre 1"
+    },
+    {
+      "sensor_id": "incl-t1-sotano",
+      "ifc_global_id": "0NcDu2ce5SjWN1klEDHud3",
+      "ifc_space": null,
+      "zone": "Sótano Torre 1"
+    },
+    {
+      "sensor_id": "crack-t1-sotano",
+      "ifc_global_id": "3lSW0WTHVL3I4iy4aYNLu6",
+      "ifc_space": null,
+      "zone": "Sótano Torre 1"
+    },
+    {
+      "sensor_id": "acc-t1-cubierta",
+      "ifc_global_id": "2SUVuZjgK2UnQrPP5PXMJQ",
+      "ifc_space": null,
+      "zone": "Cubierta Torre 1"
+    },
+    {
+      "sensor_id": "incl-t1-cubierta",
+      "ifc_global_id": "2x4ZKuUmkxYoiaU_QWckVs",
+      "ifc_space": null,
+      "zone": "Cubierta Torre 1"
+    },
+    {
+      "sensor_id": "crack-t1-cubierta",
+      "ifc_global_id": "3KFVCznpc2Pjzp1fJp04bZ",
+      "ifc_space": null,
+      "zone": "Cubierta Torre 1"
+    },
+    {
+      "sensor_id": "acc-t2-sotano",
+      "ifc_global_id": "00ap6yHpfLEz39JoLNFFkL",
+      "ifc_space": null,
+      "zone": "Sótano Torre 2"
+    },
+    {
+      "sensor_id": "incl-t2-sotano",
+      "ifc_global_id": "3a2BguIBOMfjsbeCHEUAhd",
+      "ifc_space": null,
+      "zone": "Sótano Torre 2"
+    },
+    {
+      "sensor_id": "crack-t2-sotano",
+      "ifc_global_id": "3fgDbBMwfbhXlaKXQIsgFU",
+      "ifc_space": null,
+      "zone": "Sótano Torre 2"
+    },
+    {
+      "sensor_id": "acc-t2-cubierta",
+      "ifc_global_id": "1a6GZqD$_k3p_xpYof0CeT",
+      "ifc_space": null,
+      "zone": "Cubierta Torre 2"
+    },
+    {
+      "sensor_id": "incl-t2-cubierta",
+      "ifc_global_id": "03OZesKCqZEn3GgskeQ1Nq",
+      "ifc_space": null,
+      "zone": "Cubierta Torre 2"
+    },
+    {
+      "sensor_id": "crack-t2-cubierta",
+      "ifc_global_id": "2M5RkeHaspw5RenpEEgLGs",
+      "ifc_space": null,
+      "zone": "Cubierta Torre 2"
+    },
+    {
+      "sensor_id": "water-main",
+      "ifc_global_id": "167CXInOLwspPXswUW4dyS",
+      "ifc_space": null,
+      "zone": "Cuarto de bombas"
+    },
+    {
+      "sensor_id": "water-irrigation",
+      "ifc_global_id": "0EvqjKTNsvciEr1nWJqR96",
+      "ifc_space": null,
+      "zone": "Cuarto de bombas"
+    },
+    {
+      "sensor_id": "power-elev-t1",
+      "ifc_global_id": "2gHcBmxAsXvY9DIp59TPxJ",
+      "ifc_space": null,
+      "zone": "Cuarto de máquinas Torre 1"
+    },
+    {
+      "sensor_id": "power-elev-t2",
+      "ifc_global_id": "3MP7Lt3qf9CALuiZea7GYI",
+      "ifc_space": null,
+      "zone": "Cuarto de máquinas Torre 2"
+    },
+    {
+      "sensor_id": "power-common",
+      "ifc_global_id": "0UOZmtBStCvFqyvAsKtF8F",
+      "ifc_space": null,
+      "zone": "Subestación"
+    },
+    {
+      "sensor_id": "co2-gym",
+      "ifc_global_id": "3WlztXXsiXEjFK6Ev3tY4h",
+      "ifc_space": null,
+      "zone": "Gimnasio"
+    },
+    {
+      "sensor_id": "co2-salon",
+      "ifc_global_id": "2bmMs1wVxw1teA6MCB4mMr",
+      "ifc_space": null,
+      "zone": "Salón social"
+    },
+    {
+      "sensor_id": "co2-lobby-t1",
+      "ifc_global_id": "3Lgq2e_2x11xNTmVvh1V$$",
+      "ifc_space": null,
+      "zone": "Lobby Torre 1"
+    },
+    {
+      "sensor_id": "co2-lobby-t2",
+      "ifc_global_id": "1OOez42Fz99Zv5DYWPD7XC",
+      "ifc_space": null,
+      "zone": "Lobby Torre 2"
+    },
+    {
+      "sensor_id": "co2-parking",
+      "ifc_global_id": "1QhceRmV3ggyoxL$qWZsbW",
+      "ifc_space": null,
+      "zone": "Parqueadero sótano"
+    }
+  ]
+}

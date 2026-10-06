@@ -1,24 +1,42 @@
 import type { Plugin } from 'vite';
 
-function originOf(value: string | undefined): string | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.origin : null;
-  } catch {
-    return null;
-  }
+interface Parsed {
+  origin: string;
+  protocol: string;
 }
 
-/** Política de seguridad de contenido del build. Sin scripts en línea ni eval; WASM solo para el visor 3D. */
+/** Origen de un valor `VITE_*`. Vacío = no configurado (null); un valor presente pero inválido es un error de build. */
+function originOf(name: string, value: string | undefined, protocols: readonly string[]): Parsed | null {
+  if (!value) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(
+      `${name}="${value}" no es una URL válida: incluye el esquema (${protocols.join(', ')}), p. ej. https://api.conjunto.co`,
+    );
+  }
+  if (!protocols.includes(url.protocol)) {
+    throw new Error(`${name}="${value}" usa el esquema "${url.protocol}": solo se permite ${protocols.join(', ')}`);
+  }
+  return { origin: url.origin, protocol: url.protocol };
+}
+
+/**
+ * Política de seguridad de contenido del build. Sin scripts en línea ni eval; WASM solo para el visor 3D.
+ * El tiempo real acepta http(s) o ws(s): siempre se permiten ambas formas (socket.io empieza con polling HTTP y
+ * luego sube a WebSocket). Un origen presente pero sin esquema o con otro esquema detiene el build.
+ */
 export function buildCsp(input: { apiOrigin?: string; realtimeOrigin?: string }): string {
   const connect = new Set<string>(["'self'"]);
-  const api = originOf(input.apiOrigin);
-  if (api) connect.add(api);
-  const realtime = originOf(input.realtimeOrigin);
+  const api = originOf('VITE_API_BASE_URL', input.apiOrigin, ['http:', 'https:']);
+  if (api) connect.add(api.origin);
+  const realtime = originOf('VITE_REALTIME_URL', input.realtimeOrigin, ['http:', 'https:', 'ws:', 'wss:']);
   if (realtime) {
-    connect.add(realtime);
-    connect.add(realtime.replace(/^http/, 'ws'));
+    const secure = realtime.protocol === 'https:' || realtime.protocol === 'wss:';
+    const host = realtime.origin.replace(/^[a-z]+:\/\//, '');
+    connect.add(`${secure ? 'https' : 'http'}://${host}`);
+    connect.add(`${secure ? 'wss' : 'ws'}://${host}`);
   }
   return [
     "default-src 'self'",

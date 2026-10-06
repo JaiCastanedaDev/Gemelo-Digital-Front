@@ -20,7 +20,7 @@ Las variables `VITE_*` se leen **al compilar**: cambiarlas exige volver a constr
 |---|---|---|
 | `VITE_USE_MOCKS` | no (`false` en producción) | `true` activa datos simulados con MSW. No usar en producción. |
 | `VITE_API_BASE_URL` | sí con backend real | Origen del API REST, p. ej. `https://api.conjunto.co`. Vacío = mismo origen. Se añade a `connect-src`. |
-| `VITE_REALTIME_URL` | no | Origen del servidor de tiempo real (socket.io). Si falta se usa `VITE_API_BASE_URL`, y si tampoco existe, el mismo origen. Se añade a `connect-src` (http/https y ws/wss). |
+| `VITE_REALTIME_URL` | no | Origen del servidor de tiempo real (socket.io), con esquema `http(s)://` o `ws(s)://`. Si falta se usa `VITE_API_BASE_URL`, y si tampoco existe, el mismo origen. Se añade a `connect-src` en sus dos formas (http/https y ws/wss). Un valor sin esquema o con otro esquema detiene el build con un error. |
 
 ## Cabeceras HTTP
 
@@ -37,7 +37,7 @@ Sin backend externo, `connect-src` es solo `'self'`. Para obtener la política e
 Por qué cada permiso no estándar:
 
 - `script-src 'self' 'wasm-unsafe-eval'`: no hay scripts en línea ni `eval`. `wasm-unsafe-eval` es solo para compilar el WASM del visor 3D.
-- `worker-src 'self' blob:`: los workers del visor 3D y de reducción de series se crean desde `blob:`.
+- `worker-src 'self' blob:`: el worker de reducción de series es un archivo propio con hash en `/assets/` (`'self'`); `blob:` lo necesita el worker de fragmentos del visor 3D, que la librería crea a partir de un blob.
 - `img-src ... blob: data:`: las evidencias protegidas se descargan y se muestran como `blob:`.
 - `style-src 'self'`: sin excepciones; la aplicación no necesita estilos en línea.
 
@@ -53,7 +53,7 @@ Por qué cada permiso no estándar:
 
 ## Fallback de SPA
 
-Toda ruta que no corresponda a un archivo existente debe responder `index.html` con código 200 (p. ej. nginx: `try_files $uri /index.html;`). No aplicar el fallback a `/assets/`, `/3d/` ni `/models/`: un archivo faltante debe dar 404.
+Toda ruta que no corresponda a un archivo existente debe responder `index.html` con código 200 (p. ej. nginx: `try_files $uri /index.html;`). Esa respuesta de fallback también lleva `Cache-Control: no-cache` (es el mismo `index.html`): si se cachea, tras un despliegue los usuarios seguirían cargando chunks con hash que ya no existen. No aplicar el fallback a `/assets/`, `/3d/` ni `/models/`: un archivo faltante debe dar 404.
 
 ## Subida de evidencias y límite del proxy
 
@@ -62,7 +62,7 @@ Las evidencias de mantenimiento pesan hasta 5 MB. Si un proxy inverso (API en el
 ## Modo con backend real
 
 - Desarrollo contra un API local: `pnpm dev:api` (usa `apps/web/.env.api`, `VITE_API_BASE_URL=http://localhost:3000`, sin mocks).
-- Verificación del contrato del API: `pnpm contract` (se agrega en la Tarea 11 del plan).
+- Verificación del contrato del API: `pnpm contract` (ver el README para las variables `CONTRACT_*`).
 - Prueba de la CSP contra el build de producción (con mocks): `pnpm e2e:csp`.
 
 ## Pendientes con el backend

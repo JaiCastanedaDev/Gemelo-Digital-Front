@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { isHeavyTwinAsset } from '../../e2e/heavyAssets';
 
+const assetsDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../dist/assets');
+const builtWorkers = existsSync(assetsDir) ? readdirSync(assetsDir).filter((name) => /^worker-.*\.mjs$/.test(name)) : [];
+
 describe('isHeavyTwinAsset (filtro de los e2e de "no descarga nada")', () => {
   it('reconoce los activos pesados', () => {
     expect(isHeavyTwinAsset('/assets/worker-AbC123.mjs')).toBe(true);
@@ -24,11 +27,8 @@ describe('isHeavyTwinAsset (filtro de los e2e de "no descarga nada")', () => {
     ).toBe(false);
   });
 
-  it('el worker con hash que emite el build (si hay dist) coincide con el filtro', () => {
-    const assets = resolve(dirname(fileURLToPath(import.meta.url)), '../../dist/assets');
-    if (!existsSync(assets)) return;
-    const workers = readdirSync(assets).filter((name) => /^worker-.*\.mjs$/.test(name));
-    expect(workers.length).toBeGreaterThan(0);
-    for (const name of workers) expect(isHeavyTwinAsset(`/assets/${name}`)).toBe(true);
+  // Se omite (no pasa en falso) si no hay build o si el dist es de una versión anterior sin ese worker.
+  it.skipIf(builtWorkers.length === 0)('el worker con hash que emite el build coincide con el filtro', () => {
+    for (const name of builtWorkers) expect(isHeavyTwinAsset(`/assets/${name}`)).toBe(true);
   });
 });

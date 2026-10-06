@@ -1,4 +1,4 @@
-import type { AlertFilters, Role } from '@gd/api';
+import type { AlertFilters, MaintenanceStatus, Role } from '@gd/api';
 
 export const queryKeys = {
   all: ['gd'] as const,
@@ -19,5 +19,12 @@ export const queryKeys = {
   readings: {
     all: () => ['gd', 'readings'] as const,
     chunk: (sensorId: string, desde: string, hasta: string) => ['gd', 'readings', sensorId, desde, hasta] as const,
+  },
+  maintenance: {
+    all: () => ['gd', 'maintenance'] as const,
+    list: (status?: MaintenanceStatus) => ['gd', 'maintenance', status ?? 'ALL'] as const,
+  },
+  files: {
+    protected: (url: string) => ['gd', 'file', url] as const,
   },
 };

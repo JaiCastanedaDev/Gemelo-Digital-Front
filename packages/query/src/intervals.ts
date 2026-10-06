@@ -6,4 +6,5 @@ export const POLL_INTERVALS_MS = {
   sensors: 60_000,
   alerts: 60_000,
   dashboardConsumption: 300_000,
+  maintenance: 60_000,
 } as const;

@@ -4,13 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "dev:api": "vite --mode api",
-    "build": "tsc --noEmit && vite build",
+    "prepare:3d": "node scripts/copy-3d-assets.mjs",
+    "dev": "pnpm prepare:3d && vite",
+    "dev:api": "pnpm prepare:3d && vite --mode api",
+    "build": "pnpm prepare:3d && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "pnpm prepare:3d && playwright test"
   },
   "dependencies": {
     "@gd/api": "workspace:*",
@@ -18,11 +19,16 @@
     "@gd/query": "workspace:*",
     "@gd/realtime": "workspace:*",
     "@tanstack/react-query": "^5.104.1",
+    "@thatopen/components": "~3.4.9",
+    "@thatopen/fragments": "~3.4.8",
+    "camera-controls": "^3.1.2",
     "echarts": "^5.6.0",
     "lucide-react": "^1.50.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-router": "^7.18.4"
+    "react-router": "^7.18.4",
+    "three": "^0.186.1",
+    "web-ifc": "0.0.77"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
@@ -33,6 +39,7 @@
     "@types/node": "^24.19.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.186.0",
     "@vitejs/plugin-react": "^5.2.0",
     "jsdom": "^30.1.1",
     "msw": "^2.15.0",

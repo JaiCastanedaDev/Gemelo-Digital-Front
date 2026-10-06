@@ -7,3 +7,4 @@ test-results/
 *.local
 .superpowers/
 .claude/
+apps/web/public/3d/

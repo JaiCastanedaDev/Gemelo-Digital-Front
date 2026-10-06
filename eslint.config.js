@@ -14,6 +14,7 @@ export default tseslint.config(
       '.claude/**',
       '.superpowers/**',
       'apps/web/public/mockServiceWorker.js',
+      'apps/web/public/3d/**',
     ],
   },
   js.configs.recommended,

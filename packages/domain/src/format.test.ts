@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_VALUE, formatAxisTick, formatDate, formatDateTime, formatNumber, formatRelative, formatTime } from './format';
+import { EMPTY_VALUE, formatAxisTick, formatDate, formatDateTime, formatDay, formatNumber, formatRelative, formatTime } from './format';
 
 /** Intl usa espacios especiales (U+00A0, U+202F); se normalizan para comparar. */
 const n = (s: string) => s.replace(/\s/g, ' ');
@@ -58,5 +58,20 @@ describe('formatDate / formatAxisTick', () => {
     const ms = Date.parse('2026-10-02T20:45:00Z');
     expect(n(formatAxisTick(ms, 3_600_000))).toMatch(/^3:45 p\. ?m\.$/);
     expect(n(formatAxisTick(ms, 7 * 86_400_000))).toMatch(/^2 (de )?oct\.?$/);
+  });
+});
+
+describe('formatDay', () => {
+  it('muestra el día de calendario sin desplazarlo por zona horaria', () => {
+    expect(n(formatDay('2026-10-06'))).toMatch(/^6 (de )?oct\.? (de )?2026$/);
+    expect(n(formatDay('2026-01-01'))).toMatch(/^1 (de )?ene\.? (de )?2026$/);
+    expect(n(formatDay('2026-12-31'))).toMatch(/^31 (de )?dic\.? (de )?2026$/);
+  });
+  it('devuelve el valor vacío con entradas que no son un día válido', () => {
+    expect(formatDay('2026-02-31')).toBe(EMPTY_VALUE);
+    expect(formatDay('2026-10-06T10:00:00Z')).toBe(EMPTY_VALUE);
+    expect(formatDay('hoy')).toBe(EMPTY_VALUE);
+    expect(formatDay(null)).toBe(EMPTY_VALUE);
+    expect(formatDay(undefined)).toBe(EMPTY_VALUE);
   });
 });

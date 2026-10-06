@@ -1,5 +1,5 @@
 import type { MaintenanceTask } from '@gd/api';
-import { formatDate, formatDateTime, isOverdue } from '@gd/domain';
+import { formatDateTime, formatDay, isOverdue } from '@gd/domain';
 import { TriangleAlert } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import styles from './Maintenance.module.css';
@@ -26,7 +26,7 @@ export function TaskList({ tasks, now, label, canAct, onComplete, onViewEvidence
               {task.status === 'DONE' ? (
                 <span>Completada el {formatDateTime(task.completed_at)}</span>
               ) : (
-                <span>{task.due_date ? `Vence el ${formatDate(task.due_date)}` : 'Sin fecha de vencimiento'}</span>
+                <span>{task.due_date ? `Vence el ${formatDay(task.due_date)}` : 'Sin fecha de vencimiento'}</span>
               )}
               {overdue && (
                 <span className={styles.badge}>

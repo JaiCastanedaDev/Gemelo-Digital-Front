@@ -71,3 +71,16 @@ export function formatAxisTick(ms: number, spanMs: number): string {
   const date = new Date(ms);
   return spanMs <= TWO_DAYS_MS ? timeFormat.format(date) : dayMonthFormat.format(date);
 }
+
+const dayFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+const DAY_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Día de calendario `YYYY-MM-DD` sin conversión de zona horaria (el 6 sigue siendo 6). */
+export function formatDay(day: string | null | undefined): string {
+  const match = DAY_ONLY.exec(day ?? '');
+  if (!match) return EMPTY_VALUE;
+  const [year, month, date] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const instant = new Date(Date.UTC(year, month - 1, date));
+  if (instant.getUTCFullYear() !== year || instant.getUTCMonth() !== month - 1 || instant.getUTCDate() !== date) return EMPTY_VALUE;
+  return dayFormat.format(instant);
+}

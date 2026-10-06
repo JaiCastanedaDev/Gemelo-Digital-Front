@@ -49,6 +49,49 @@ describe('página de mantenimiento', () => {
     expect(await screen.findByRole('list', { name: 'Tareas en progreso' })).toBeInTheDocument();
   });
 
+  it('Home y End saltan a la primera y última pestaña; las flechas dan la vuelta', async () => {
+    await openMaintenance();
+    const first = await screen.findByRole('tab', { name: 'Pendientes (3)' });
+    first.focus();
+    await userEvent.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Completadas (2)' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Completadas (2)' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Pendientes (3)' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'Completadas (2)' })).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    expect(screen.getByRole('tab', { name: 'Pendientes (3)' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Pendientes (3)' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('la pestaña activa apunta a un panel existente, enfocable', async () => {
+    await openMaintenance();
+    const tab = await screen.findByRole('tab', { name: 'Pendientes (3)' });
+    const panel = screen.getByRole('tabpanel');
+    expect(tab.getAttribute('aria-controls')).toBe(panel.id);
+    expect(panel).toHaveAttribute('tabindex', '0');
+    expect(panel).toHaveAccessibleName('Pendientes (3)');
+    for (const other of screen.getAllByRole('tab')) {
+      if (other !== tab) expect(other.hasAttribute('aria-controls')).toBe(false);
+    }
+  });
+
+  it('muestra el vencimiento como día de calendario, sin correrlo por zona horaria', async () => {
+    resetDb('vacio');
+    db.tasks.push({ id: 'mt-9999', description: 'Revisar extintores', status: 'PENDING', due_date: '2026-10-06' });
+    await openMaintenance();
+    expect(await screen.findByText(/^Vence el 6 (de )?oct\.? (de )?2026$/)).toBeInTheDocument();
+  });
+
+  it('al cerrar el diálogo el foco vuelve a "Nueva tarea"', async () => {
+    await openMaintenance();
+    const button = await screen.findByRole('button', { name: 'Nueva tarea' });
+    await userEvent.click(button);
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
   it('sin tareas muestra el estado vacío', async () => {
     resetDb('vacio');
     await openMaintenance();
@@ -107,7 +150,7 @@ describe('página de mantenimiento', () => {
   });
 
   it('en pantalla angosta los formularios no están disponibles', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }));
     await openMaintenance();
     await screen.findByRole('list', { name: 'Tareas pendientes' });
     expect(screen.queryByRole('button', { name: 'Nueva tarea' })).not.toBeInTheDocument();

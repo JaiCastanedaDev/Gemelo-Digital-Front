@@ -1,7 +1,7 @@
 import type { MaintenanceTask } from '@gd/api';
 import { sortTasks } from '@gd/domain';
 import { useMaintenance } from '@gd/query';
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '../../ui/Button';
 import { DataState } from '../../ui/DataState';
@@ -29,6 +29,9 @@ export function MaintenancePage() {
   const tasks = useMaintenance(); // una sola consulta; las pestañas filtran en el cliente (conteos y cambio instantáneo)
   const now = useNow();
   const wide = useMediaQuery('(min-width: 768px)');
+  const baseId = useId();
+  const tabId = (tab: TaskTab) => `${baseId}-tab-${tab}`;
+  const panelId = `${baseId}-panel`;
   const tabRefs = useRef<Partial<Record<TaskTab, HTMLButtonElement | null>>>({});
   // Los diálogos de completar y ver evidencia llegan en la Task 7; por ahora solo se guarda la selección.
   const [, setCompleting] = useState<MaintenanceTask | null>(null);
@@ -45,10 +48,15 @@ export function MaintenancePage() {
   const closeForm = () => setParams(withMaintenanceView(params, { creating: false }), { replace: true });
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (step === 0) return;
+    const last = TASK_TABS.length - 1;
+    let target: number;
+    if (event.key === 'ArrowRight') target = index === last ? 0 : index + 1;
+    else if (event.key === 'ArrowLeft') target = index === 0 ? last : index - 1;
+    else if (event.key === 'Home') target = 0;
+    else if (event.key === 'End') target = last;
+    else return;
     event.preventDefault();
-    const next = TASK_TABS[(index + step + TASK_TABS.length) % TASK_TABS.length];
+    const next = TASK_TABS[target];
     if (!next) return;
     tabRefs.current[next]?.focus();
     selectTab(next);
@@ -76,9 +84,9 @@ export function MaintenancePage() {
             }}
             type="button"
             role="tab"
-            id={`tab-${tab}`}
+            id={tabId(tab)}
             aria-selected={active === tab}
-            aria-controls={`panel-${tab}`}
+            aria-controls={active === tab ? panelId : undefined}
             tabIndex={active === tab ? 0 : -1}
             onClick={() => selectTab(tab)}
             onKeyDown={(e) => onTabKeyDown(e, index)}
@@ -88,7 +96,7 @@ export function MaintenancePage() {
         ))}
       </div>
 
-      <div className={styles.panel} role="tabpanel" id={`panel-${active}`} aria-labelledby={`tab-${active}`}>
+      <div className={styles.panel} role="tabpanel" id={panelId} aria-labelledby={tabId(active)} tabIndex={0}>
         {active === 'progreso' && (
           <p className={styles.note}>
             Las tareas pasan a &apos;En progreso&apos; desde el sistema del proveedor; aquí puedes completarlas con evidencia.

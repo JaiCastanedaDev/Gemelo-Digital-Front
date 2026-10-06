@@ -126,6 +126,7 @@ describe('CompleteTaskDialog', () => {
       if (request.method === 'POST' && /\/maintenance\/[^/]+\/complete$/.test(new URL(request.url).pathname)) posts += 1;
     };
     server.events.on('request:start', onStart);
+    try {
     server.use(
       http.post('*/api/v1/maintenance/:id/complete', () => {
         calls += 1;
@@ -136,10 +137,12 @@ describe('CompleteTaskDialog', () => {
     await userEvent.upload(fileInput(dialog), png());
     await userEvent.click(dialog.getByRole('button', { name: 'Completar tarea' }));
     await waitFor(() => expect(onCompleted).toHaveBeenCalledWith(expect.objectContaining({ status: 'DONE' })));
-    server.events.removeListener('request:start', onStart);
     expect(calls).toBe(1);
     expect(posts).toBe(2); // el 401 y el reenvío, nada más
     expect(db.tasks.find((t) => t.id === 'mt-0002')?.status).toBe('DONE');
+    } finally {
+      server.events.removeListener('request:start', onStart);
+    }
   });
 
   describe('foco', () => {

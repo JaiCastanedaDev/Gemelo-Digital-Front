@@ -59,7 +59,13 @@ export function Dialog({ title, onClose, busy = false, children, footer, size = 
   useEffect(() => {
     const onDocumentTab = (event: globalThis.KeyboardEvent) => {
       const dialog = dialogRef.current;
-      if (event.key !== 'Tab' || !dialog || dialog.contains(document.activeElement)) return;
+      if (event.key !== 'Tab' || !dialog) return;
+      // Solo cuando el foco se perdió (body/null). Con el foco en cualquier otro sitio (p. ej. otro modal apilado
+      // como ReloginModal o ConfirmDialog) no se interviene, y si hay un modal posterior en el DOM, ese manda.
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const modals = document.querySelectorAll('[aria-modal="true"]');
+      if (modals[modals.length - 1] !== dialog) return;
       const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
       const target = event.shiftKey ? focusable[focusable.length - 1] : focusable[0];
       if (!target) return;

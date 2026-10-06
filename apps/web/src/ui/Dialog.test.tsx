@@ -104,4 +104,27 @@ describe('Dialog', () => {
     await userEvent.tab({ shift: true });
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
+
+  it('no intercepta Tab dentro de otro modal apilado encima', async () => {
+    render(
+      <>
+        <Harness />
+        <div role="dialog" aria-modal="true" aria-label="Sesión expirada">
+          <input aria-label="Correo" />
+          <input aria-label="Contraseña" />
+        </div>
+      </>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir' }));
+    const correo = screen.getByLabelText('Correo');
+    const clave = screen.getByLabelText('Contraseña');
+    correo.focus();
+    await userEvent.tab();
+    expect(clave).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(correo).toHaveFocus();
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.tab(); // foco perdido con otro modal encima: manda el modal superior, este no actúa
+    expect(screen.getByRole('dialog', { name: 'Nueva tarea' }).contains(document.activeElement)).toBe(false);
+  });
 });

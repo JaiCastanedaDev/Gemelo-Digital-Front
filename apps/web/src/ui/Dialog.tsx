@@ -6,6 +6,12 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const FIELDS = 'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])';
 
+/** El modal más reciente del DOM es el de arriba. */
+function isTopmostModal(dialog: HTMLElement | null): boolean {
+  const modals = document.querySelectorAll('[aria-modal="true"]');
+  return dialog !== null && modals[modals.length - 1] === dialog;
+}
+
 interface DialogProps {
   title: string;
   onClose: () => void;
@@ -30,6 +36,8 @@ export function Dialog({ title, onClose, busy = false, children, footer, size = 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || busyRef.current) return;
+      // Con modales apilados (p. ej. ReloginModal sobre este diálogo) Escape solo actúa en el de más arriba.
+      if (!isTopmostModal(dialogRef.current)) return;
       event.preventDefault();
       closeRef.current();
     };
@@ -64,8 +72,7 @@ export function Dialog({ title, onClose, busy = false, children, footer, size = 
       // como ReloginModal o ConfirmDialog) no se interviene, y si hay un modal posterior en el DOM, ese manda.
       const active = document.activeElement;
       if (active && active !== document.body) return;
-      const modals = document.querySelectorAll('[aria-modal="true"]');
-      if (modals[modals.length - 1] !== dialog) return;
+      if (!isTopmostModal(dialog)) return;
       const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
       const target = event.shiftKey ? focusable[focusable.length - 1] : focusable[0];
       if (!target) return;

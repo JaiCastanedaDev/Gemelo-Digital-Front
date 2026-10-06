@@ -127,4 +127,36 @@ describe('Dialog', () => {
     await userEvent.tab(); // foco perdido con otro modal encima: manda el modal superior, este no actúa
     expect(screen.getByRole('dialog', { name: 'Nueva tarea' }).contains(document.activeElement)).toBe(false);
   });
+
+  it('Escape con modales apilados cierra solo el de arriba', async () => {
+    const closeBottom = vi.fn();
+    const closeTop = vi.fn();
+    render(
+      <>
+        <Dialog title="Debajo" onClose={closeBottom}>
+          <input aria-label="Uno" />
+        </Dialog>
+        <Dialog title="Encima" onClose={closeTop}>
+          <input aria-label="Dos" />
+        </Dialog>
+      </>,
+    );
+    await userEvent.keyboard('{Escape}');
+    expect(closeTop).toHaveBeenCalledTimes(1);
+    expect(closeBottom).not.toHaveBeenCalled();
+  });
+
+  it('Escape no cierra el diálogo si encima hay otro modal que no es un Dialog', async () => {
+    const onClose = vi.fn();
+    render(
+      <>
+        <Dialog title="Debajo" onClose={onClose}>
+          <input aria-label="Uno" />
+        </Dialog>
+        <div role="dialog" aria-modal="true" aria-label="Sesión expirada" />
+      </>,
+    );
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

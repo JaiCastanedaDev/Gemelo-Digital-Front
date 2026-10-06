@@ -37,7 +37,10 @@ export default function Twin3DPage() {
   const entriesKey = useMemo(() => JSON.stringify([...entries].sort(([a], [b]) => a.localeCompare(b))), [entries]);
   const [counts, setCounts] = useState<Record<TwinStyleKey, number> | null>(null);
   useEffect(() => {
-    if (scene.phase !== 'ready' || entries.size === 0) return;
+    if (scene.phase !== 'ready' || entries.size === 0) {
+      setCounts(null);
+      return;
+    }
     let cancelled = false;
     void scene.engine.setStatuses(entries).then(() => {
       if (cancelled) return;
@@ -65,7 +68,7 @@ export default function Twin3DPage() {
         <>
           {scene.phase === 'error' && <TwinFallback title={scene.message} onRetry={retry} />}
           {scene.phase === 'ready' && scene.mappingFailed && (
-            <p role="status" className={styles.notice}>
+            <p role="status" aria-label="Aviso del mapa de sensores" className={styles.notice}>
               No se pudo cargar el mapa de sensores; los sensores aparecen sin ubicación en el modelo.
             </p>
           )}

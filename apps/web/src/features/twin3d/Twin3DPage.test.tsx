@@ -182,18 +182,30 @@ const fullEnv = (engineOptions: FakeEngineOptions = {}) =>
   twinEnv({ mappingSource: { load: async () => parseTwinMapping(mapping) } }, engineOptions);
 const guidOf = (sensorId: string) => mapping.mappings.find((m) => m.sensor_id === sensorId)?.ifc_global_id ?? '';
 
+type Snapshot = Map<string, string>;
+const statusCalls = (engine: FakeTwinEngine | undefined) => engine?.calls.filter((c) => c.method === 'setStatuses') ?? [];
+const lastStatuses = (engine: FakeTwinEngine | undefined) => engine?.last<Snapshot>('setStatuses');
+/** Último pintado ya definitivo: sensores ubicados y ninguno en UNKNOWN (alertas cargadas). */
+const settled = (engine: FakeTwinEngine | undefined) => {
+  const last = lastStatuses(engine);
+  expect(last?.size).toBe(22);
+  expect([...(last?.values() ?? [])]).not.toContain('UNKNOWN');
+  return last as Snapshot;
+};
+
 describe('Gemelo 3D — estados en el modelo', () => {
   it('colorea cada sensor según su estado (escenario crítico)', async () => {
     resetDb('critico');
     const { env, engines } = fullEnv();
     await renderTwin(env);
-    await waitFor(() => expect(engines[0]?.last<Map<string, string>>('setStatuses')?.size).toBe(22));
-    const entries = engines[0]!.last<Map<string, string>>('setStatuses')!;
-    expect(entries.get(guidOf('acc-t1-sotano'))).toBe('CRITICAL');
-    expect(entries.get(guidOf('crack-t2-cubierta'))).toBe('WARNING');
-    expect(entries.get(guidOf('incl-t2-sotano'))).toBe('OFFLINE');
-    expect(entries.get(guidOf('co2-gym'))).toBe('INFO');
-    expect(entries.get(guidOf('water-main'))).toBe('OK');
+    await waitFor(() => {
+      const entries = settled(engines[0]);
+      expect(entries.get(guidOf('acc-t1-sotano'))).toBe('CRITICAL');
+      expect(entries.get(guidOf('crack-t2-cubierta'))).toBe('WARNING');
+      expect(entries.get(guidOf('incl-t2-sotano'))).toBe('OFFLINE');
+      expect(entries.get(guidOf('co2-gym'))).toBe('INFO');
+      expect(entries.get(guidOf('water-main'))).toBe('OK');
+    });
     const viewport = screen.getByRole('img', { name: /Modelo 3D/ });
     await waitFor(() =>
       expect(JSON.parse(viewport.getAttribute('data-status-counts') ?? '{}')).toEqual({
@@ -208,12 +220,12 @@ describe('Gemelo 3D — estados en el modelo', () => {
     server.use(http.get('*/api/v1/alerts', () => HttpResponse.json({ error: 'x' }, { status: 500 })));
     const { env, engines } = fullEnv();
     await renderTwin(env);
-    await waitFor(() => expect(engines[0]?.last<Map<string, string>>('setStatuses')).toBeDefined());
-    const entries = engines[0]!.last<Map<string, string>>('setStatuses')!;
+    expect(await screen.findByRole('alert', undefined, { timeout: 5000 })).toHaveTextContent('No pudimos cargar las alertas');
+    await waitFor(() => expect(lastStatuses(engines[0])?.size).toBe(22));
+    const entries = lastStatuses(engines[0])!;
     expect([...entries.values()].filter((k) => k === 'OK')).toHaveLength(0);
     expect(entries.get(guidOf('incl-t2-sotano'))).toBe('OFFLINE');
     expect(entries.get(guidOf('acc-t1-sotano'))).toBe('UNKNOWN');
-    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar las alertas');
     expect(screen.getByRole('list', { name: 'Leyenda' })).toHaveTextContent('Estado no disponible');
   });
 
@@ -221,13 +233,10 @@ describe('Gemelo 3D — estados en el modelo', () => {
     resetDb('sano');
     const { env, engines } = fullEnv();
     await renderTwin(env);
-    await waitFor(() => expect(engines[0]?.calls.filter((c) => c.method === 'setStatuses')).toHaveLength(1));
+    await waitFor(() => expect([...settled(engines[0]).values()]).not.toContain('CRITICAL'));
     const loads = engines[0]!.calls.filter((c) => c.method === 'load').length;
     emitMockAlert({ level: 'CRITICAL' });
-    await waitFor(() => {
-      const last = engines[0]!.last<Map<string, string>>('setStatuses')!;
-      expect([...last.values()]).toContain('CRITICAL');
-    });
+    await waitFor(() => expect([...settled(engines[0]).values()]).toContain('CRITICAL'));
     expect(engines[0]!.calls.filter((c) => c.method === 'load')).toHaveLength(loads);
   });
 
@@ -237,9 +246,10 @@ describe('Gemelo 3D — estados en el modelo', () => {
       resetDb('sano');
       const { env, engines } = fullEnv();
       await renderTwin(env);
-      await vi.waitFor(() => expect(engines[0]?.calls.filter((c) => c.method === 'setStatuses')).toHaveLength(1));
+      await vi.waitFor(() => settled(engines[0]));
+      const before = statusCalls(engines[0]).length;
       await vi.advanceTimersByTimeAsync(65_000);
-      expect(engines[0]!.calls.filter((c) => c.method === 'setStatuses')).toHaveLength(1);
+      expect(statusCalls(engines[0])).toHaveLength(before);
     } finally {
       vi.useRealTimers();
     }

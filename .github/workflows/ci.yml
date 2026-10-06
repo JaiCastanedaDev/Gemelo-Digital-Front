@@ -51,5 +51,6 @@ jobs:
           name: playwright-report
           path: |
             apps/web/playwright-report
+            apps/web/playwright-report-csp
             apps/web/test-results
           retention-days: 7

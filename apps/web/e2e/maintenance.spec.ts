@@ -77,7 +77,7 @@ test('un fallo del servidor al subir conserva el archivo, muestra el error y dej
   await expect(page.getByRole('tab', { name: 'Pendientes (2)' })).toBeVisible();
 });
 
-test('durante la subida el foco no sale del diálogo y "Cancelar subida" deja la tarea pendiente', async ({ page }) => {
+test('durante la subida el foco no sale del diálogo y "Cancelar subida" aborta la petición en vuelo', async ({ page }) => {
   await openMaintenance(page);
   await page.getByRole('button', { name: /^Completar: / }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Completar tarea' });
@@ -96,6 +96,7 @@ test('durante la subida el foco no sale del diálogo y "Cancelar subida" deja la
   });
   await page.evaluate(() => {
     const open = XMLHttpRequest.prototype.open;
+    (window as unknown as { __gdOriginalXhrOpen?: typeof open }).__gdOriginalXhrOpen = open;
     XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
       const target = String(url);
       const redirected = /\/maintenance\/[^/]+\/complete/.test(target) ? '/__retenida__/complete' : target;
@@ -110,7 +111,10 @@ test('durante la subida el foco no sale del diálogo y "Cancelar subida" deja la
     expect(await focusInsideDialog(page)).toBe(true);
   }
 
+  // La cancelación debe abortar de verdad la petición retenida (el navegador la reporta como fallida).
+  const aborted = page.waitForEvent('requestfailed', (request) => request.url().includes('/__retenida__/complete'));
   await dialog.getByRole('button', { name: 'Cancelar subida' }).click();
+  expect((await aborted).failure()?.errorText).toMatch(/ABORTED/i);
   await expect(dialog.getByRole('button', { name: 'Cancelar subida' })).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Completar tarea' })).toBeEnabled();
   await expect.poll(() => focusInsideDialog(page)).toBe(true);
@@ -120,7 +124,10 @@ test('durante la subida el foco no sale del diálogo y "Cancelar subida" deja la
   await expect(dialog).toHaveCount(0);
   release();
   await page.context().unroute('**/__retenida__/complete');
-  await expect(page.getByRole('tab', { name: 'Pendientes (3)' })).toBeVisible();
+  await page.evaluate(() => {
+    const w = window as unknown as { __gdOriginalXhrOpen?: typeof XMLHttpRequest.prototype.open };
+    if (w.__gdOriginalXhrOpen) XMLHttpRequest.prototype.open = w.__gdOriginalXhrOpen;
+  });
 });
 
 test('desde una alerta se crea la tarea con la descripción precargada', async ({ page }) => {

@@ -2,7 +2,7 @@ node_modules/
 dist/
 .turbo/
 coverage/
-playwright-report/
+playwright-report*/
 test-results/
 *.local
 .superpowers/

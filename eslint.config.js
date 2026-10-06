@@ -8,7 +8,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/.turbo/**',
-      '**/playwright-report/**',
+      '**/playwright-report*/**',
       '**/test-results/**',
       // Worktrees de agentes y su espacio temporal: son copias del repo, no código propio.
       '.claude/**',

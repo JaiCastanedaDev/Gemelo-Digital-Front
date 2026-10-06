@@ -1,4 +1,6 @@
-import type { AlertAdmin, Role, Sensor } from '@gd/api';
+import type { AlertAdmin, MaintenanceTask, Role, Sensor } from '@gd/api';
+import { addDays, bogotaToday } from '@gd/domain';
+import { SAMPLE_PDF, SAMPLE_PNG } from './samplePdf';
 
 export const BUILDING_ID = 'bld-demo-01';
 export const DEMO_PASSWORD = 'Demo1234!';
@@ -24,8 +26,22 @@ export interface MockUser {
 }
 
 export const USERS: MockUser[] = [
-  { id: 'usr-admin-01', email: ADMIN_EMAIL, password: DEMO_PASSWORD, name: 'Administración Demo', role: 'ADMIN', buildingId: BUILDING_ID },
-  { id: 'usr-res-01', email: RESIDENTE_EMAIL, password: DEMO_PASSWORD, name: 'Residente Demo', role: 'RESIDENTE', buildingId: BUILDING_ID },
+  {
+    id: 'usr-admin-01',
+    email: ADMIN_EMAIL,
+    password: DEMO_PASSWORD,
+    name: 'Administración Demo',
+    role: 'ADMIN',
+    buildingId: BUILDING_ID,
+  },
+  {
+    id: 'usr-res-01',
+    email: RESIDENTE_EMAIL,
+    password: DEMO_PASSWORD,
+    name: 'Residente Demo',
+    role: 'RESIDENTE',
+    buildingId: BUILDING_ID,
+  },
 ];
 
 const MIN = 60_000;
@@ -69,16 +85,104 @@ function baseSensors(now: number): Sensor[] {
   for (const [t, tower] of towers) {
     for (const [levelId, level] of levels) {
       const zone = `${level} ${tower}`;
-      list.push(sensor(now, `acc-t${t}-${levelId}`, `Acelerómetro ${zone}`, 'accelerometer', 'structural', zone, 'g', { x: 0.002, y: 0.001, z: 0.998 }));
-      list.push(sensor(now, `incl-t${t}-${levelId}`, `Inclinómetro ${zone}`, 'inclinometer', 'structural', zone, '°', { x: 0.02, y: 0.01 }));
-      list.push(sensor(now, `crack-t${t}-${levelId}`, `Fisurómetro ${zone}`, 'crack_meter', 'structural', zone, 'mm', { width: 0.4 }));
+      list.push(
+        sensor(
+          now,
+          `acc-t${t}-${levelId}`,
+          `Acelerómetro ${zone}`,
+          'accelerometer',
+          'structural',
+          zone,
+          'g',
+          { x: 0.002, y: 0.001, z: 0.998 },
+        ),
+      );
+      list.push(
+        sensor(
+          now,
+          `incl-t${t}-${levelId}`,
+          `Inclinómetro ${zone}`,
+          'inclinometer',
+          'structural',
+          zone,
+          '°',
+          { x: 0.02, y: 0.01 },
+        ),
+      );
+      list.push(
+        sensor(
+          now,
+          `crack-t${t}-${levelId}`,
+          `Fisurómetro ${zone}`,
+          'crack_meter',
+          'structural',
+          zone,
+          'mm',
+          { width: 0.4 },
+        ),
+      );
     }
   }
-  list.push(sensor(now, 'water-main', 'Medidor acueducto principal', 'water_flow', 'consumption', 'Cuarto de bombas', 'm³/h', { flow: 3.2 }));
-  list.push(sensor(now, 'water-irrigation', 'Medidor riego zonas verdes', 'water_flow', 'consumption', 'Cuarto de bombas', 'm³/h', { flow: 0.6 }));
-  list.push(sensor(now, 'power-elev-t1', 'Energía ascensores Torre 1', 'power', 'consumption', 'Cuarto de máquinas Torre 1', 'kW', { power: 7.4 }));
-  list.push(sensor(now, 'power-elev-t2', 'Energía ascensores Torre 2', 'power', 'consumption', 'Cuarto de máquinas Torre 2', 'kW', { power: 6.9 }));
-  list.push(sensor(now, 'power-common', 'Energía iluminación zonas comunes', 'power', 'consumption', 'Subestación', 'kW', { power: 4.1 }));
+  list.push(
+    sensor(
+      now,
+      'water-main',
+      'Medidor acueducto principal',
+      'water_flow',
+      'consumption',
+      'Cuarto de bombas',
+      'm³/h',
+      { flow: 3.2 },
+    ),
+  );
+  list.push(
+    sensor(
+      now,
+      'water-irrigation',
+      'Medidor riego zonas verdes',
+      'water_flow',
+      'consumption',
+      'Cuarto de bombas',
+      'm³/h',
+      { flow: 0.6 },
+    ),
+  );
+  list.push(
+    sensor(
+      now,
+      'power-elev-t1',
+      'Energía ascensores Torre 1',
+      'power',
+      'consumption',
+      'Cuarto de máquinas Torre 1',
+      'kW',
+      { power: 7.4 },
+    ),
+  );
+  list.push(
+    sensor(
+      now,
+      'power-elev-t2',
+      'Energía ascensores Torre 2',
+      'power',
+      'consumption',
+      'Cuarto de máquinas Torre 2',
+      'kW',
+      { power: 6.9 },
+    ),
+  );
+  list.push(
+    sensor(
+      now,
+      'power-common',
+      'Energía iluminación zonas comunes',
+      'power',
+      'consumption',
+      'Subestación',
+      'kW',
+      { power: 4.1 },
+    ),
+  );
   const co2: [string, string, number][] = [
     ['co2-gym', 'Gimnasio', 650],
     ['co2-salon', 'Salón social', 720],
@@ -116,8 +220,22 @@ export function createSeed(scenario: Scenario, now: number): { sensors: Sensor[]
 
   const sensors = baseSensors(now);
   const alerts: AlertAdmin[] = [
-    alert(now, 1, 180, { sensor_id: 'co2-gym', level: 'INFO', category: 'comfort', message: 'Batería por debajo del 20 %', value_triggered: 18, threshold_configured: 20 }),
-    alert(now, 2, 240, { sensor_id: 'co2-parking', level: 'INFO', category: 'comfort', message: 'Batería por debajo del 20 %', value_triggered: 15, threshold_configured: 20 }),
+    alert(now, 1, 180, {
+      sensor_id: 'co2-gym',
+      level: 'INFO',
+      category: 'comfort',
+      message: 'Batería por debajo del 20 %',
+      value_triggered: 18,
+      threshold_configured: 20,
+    }),
+    alert(now, 2, 240, {
+      sensor_id: 'co2-parking',
+      level: 'INFO',
+      category: 'comfort',
+      message: 'Batería por debajo del 20 %',
+      value_triggered: 15,
+      threshold_configured: 20,
+    }),
     alert(now, 3, 300, {
       sensor_id: 'water-main',
       level: 'WARNING',
@@ -162,8 +280,63 @@ export function createSeed(scenario: Scenario, now: number): { sensors: Sensor[]
   }
 
   if (scenario === 'caido') {
-    ['acc-t2-sotano', 'incl-t2-sotano', 'crack-t2-sotano', 'acc-t2-cubierta', 'incl-t2-cubierta', 'crack-t2-cubierta'].forEach(setOffline);
+    [
+      'acc-t2-sotano',
+      'incl-t2-sotano',
+      'crack-t2-sotano',
+      'acc-t2-cubierta',
+      'incl-t2-cubierta',
+      'crack-t2-cubierta',
+    ].forEach(setOffline);
   }
 
   return { sensors, alerts };
+}
+
+export function createTasks(
+  scenario: Scenario,
+  now: number,
+): { tasks: MaintenanceTask[]; files: Map<string, { type: string; bytes: Uint8Array }> } {
+  const files = new Map<string, { type: string; bytes: Uint8Array }>();
+  if (scenario === 'vacio') return { tasks: [], files };
+  const today = bogotaToday(new Date(now));
+  const day = (offset: number): string => addDays(today, offset) ?? today;
+  const DAY = 24 * 60 * MIN;
+  const open = (
+    id: string,
+    description: string,
+    due: string | null,
+    status: 'PENDING' | 'IN_PROGRESS' = 'PENDING',
+  ): MaintenanceTask => ({
+    id,
+    description,
+    status,
+    due_date: due,
+    completed_at: null,
+    completed_by: null,
+    evidence_url: null,
+  });
+  files.set('mt-0005-evidencia.png', { type: 'image/png', bytes: SAMPLE_PNG });
+  files.set('mt-0006-informe.pdf', { type: 'application/pdf', bytes: SAMPLE_PDF });
+  const tasks: MaintenanceTask[] = [
+    open('mt-0001', 'Revisar la bomba del cuarto de máquinas Torre 1', day(-3)),
+    open('mt-0002', 'Calibrar el inclinómetro del nivel 5 Torre 2', day(5)),
+    open('mt-0003', 'Inspeccionar el sellado de las fisuras del sótano', null),
+    open('mt-0004', 'Cambiar baterías de los sensores de CO₂', day(1), 'IN_PROGRESS'),
+    {
+      ...open('mt-0005', 'Limpiar el medidor de acueducto principal', day(-3)),
+      status: 'DONE',
+      completed_at: new Date(now - 2 * DAY).toISOString(),
+      completed_by: 'usr-admin-01',
+      evidence_url: '/api/v1/uploads/mt-0005-evidencia.png',
+    },
+    {
+      ...open('mt-0006', 'Inspección anual de ascensores Torre 2', day(-12)),
+      status: 'DONE',
+      completed_at: new Date(now - 10 * DAY).toISOString(),
+      completed_by: 'usr-admin-01',
+      evidence_url: '/api/v1/uploads/mt-0006-informe.pdf',
+    },
+  ];
+  return { tasks, files };
 }

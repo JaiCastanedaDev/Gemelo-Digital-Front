@@ -16,6 +16,7 @@ declare global {
       emitAlert(level: 'CRITICAL' | 'WARNING'): string;
       setRealtimeStatus(status: RealtimeStatus): void;
       failNextAck(): void;
+      failNextUpload(): void;
     };
   }
 }
@@ -51,6 +52,9 @@ export async function startMockWorker(): Promise<void> {
     setRealtimeStatus: (status) => realtimeBus.setStatus(status),
     failNextAck: () => {
       db.settings.failNextAck = true;
+    },
+    failNextUpload: () => {
+      db.settings.failNextUpload = true;
     },
   };
   await setupWorker(...handlers).start({ onUnhandledRequest: 'bypass', quiet: true });

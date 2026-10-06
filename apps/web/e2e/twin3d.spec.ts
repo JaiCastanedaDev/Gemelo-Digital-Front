@@ -15,5 +15,6 @@ test('el visor 3D carga el modelo de ejemplo y queda listo sin salir de localhos
   await expect(viewport).toHaveAttribute('data-twin-state', 'ready', { timeout: 60_000 });
   await expect(page.getByRole('heading', { name: 'Gemelo 3D', level: 1 })).toBeVisible();
   await expect(viewport.locator('canvas')).toHaveCount(1);
+  await expect(viewport).toHaveAttribute('data-located-sensors', '22');
   expect(external, 'ninguna petición sale de localhost (nada de unpkg)').toEqual([]);
 });

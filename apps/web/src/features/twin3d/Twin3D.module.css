@@ -21,3 +21,6 @@
 .fallbackTitle { margin: 0; font-weight: 700; }
 .fallbackActions { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
 .fallbackActions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.swatch { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--border); }

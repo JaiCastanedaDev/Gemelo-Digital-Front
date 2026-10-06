@@ -1,9 +1,15 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import mapping from '../../../public/models/twin-mapping.json';
+import { resetDb } from '../../mocks/db';
+import { emitMockAlert } from '../../mocks/emit';
+import { server } from '../../mocks/server';
 import { createTestServices, loginAs, renderInApp } from '../../test/renderApp';
 import { TwinLoadError } from './model/twinErrors';
+import { parseTwinMapping } from './model/twinMapping';
 import { createStaticMappingSource } from './model/twinSources';
 import Twin3DPage from './Twin3DPage';
 import { TwinEnvironmentProvider, defaultTwinEnvironment, type TwinEnvironment } from './twinEnvironment';
@@ -169,5 +175,73 @@ describe('Gemelo 3D — carga y fallbacks', () => {
     expect(engines).toHaveLength(2);
     expect(engines[0]?.disposed).toBe(true);
     expect(engines[1]?.disposed).toBe(false);
+  });
+});
+
+const fullEnv = (engineOptions: FakeEngineOptions = {}) =>
+  twinEnv({ mappingSource: { load: async () => parseTwinMapping(mapping) } }, engineOptions);
+const guidOf = (sensorId: string) => mapping.mappings.find((m) => m.sensor_id === sensorId)?.ifc_global_id ?? '';
+
+describe('Gemelo 3D — estados en el modelo', () => {
+  it('colorea cada sensor según su estado (escenario crítico)', async () => {
+    resetDb('critico');
+    const { env, engines } = fullEnv();
+    await renderTwin(env);
+    await waitFor(() => expect(engines[0]?.last<Map<string, string>>('setStatuses')?.size).toBe(22));
+    const entries = engines[0]!.last<Map<string, string>>('setStatuses')!;
+    expect(entries.get(guidOf('acc-t1-sotano'))).toBe('CRITICAL');
+    expect(entries.get(guidOf('crack-t2-cubierta'))).toBe('WARNING');
+    expect(entries.get(guidOf('incl-t2-sotano'))).toBe('OFFLINE');
+    expect(entries.get(guidOf('co2-gym'))).toBe('INFO');
+    expect(entries.get(guidOf('water-main'))).toBe('OK');
+    const viewport = screen.getByRole('img', { name: /Modelo 3D/ });
+    await waitFor(() =>
+      expect(JSON.parse(viewport.getAttribute('data-status-counts') ?? '{}')).toEqual({
+        CRITICAL: 1, WARNING: 1, INFO: 2, OK: 17, OFFLINE: 1, UNKNOWN: 0,
+      }),
+    );
+    expect(viewport).toHaveAttribute('data-located-sensors', '22');
+  });
+
+  it('con las alertas caídas nada se pinta como Normal: UNKNOWN y OFFLINE, con aviso', async () => {
+    resetDb('critico');
+    server.use(http.get('*/api/v1/alerts', () => HttpResponse.json({ error: 'x' }, { status: 500 })));
+    const { env, engines } = fullEnv();
+    await renderTwin(env);
+    await waitFor(() => expect(engines[0]?.last<Map<string, string>>('setStatuses')).toBeDefined());
+    const entries = engines[0]!.last<Map<string, string>>('setStatuses')!;
+    expect([...entries.values()].filter((k) => k === 'OK')).toHaveLength(0);
+    expect(entries.get(guidOf('incl-t2-sotano'))).toBe('OFFLINE');
+    expect(entries.get(guidOf('acc-t1-sotano'))).toBe('UNKNOWN');
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar las alertas');
+    expect(screen.getByRole('list', { name: 'Leyenda' })).toHaveTextContent('Estado no disponible');
+  });
+
+  it('se recolorea al llegar una alerta, sin recargar el modelo', async () => {
+    resetDb('sano');
+    const { env, engines } = fullEnv();
+    await renderTwin(env);
+    await waitFor(() => expect(engines[0]?.calls.filter((c) => c.method === 'setStatuses')).toHaveLength(1));
+    const loads = engines[0]!.calls.filter((c) => c.method === 'load').length;
+    emitMockAlert({ level: 'CRITICAL' });
+    await waitFor(() => {
+      const last = engines[0]!.last<Map<string, string>>('setStatuses')!;
+      expect([...last.values()]).toContain('CRITICAL');
+    });
+    expect(engines[0]!.calls.filter((c) => c.method === 'load')).toHaveLength(loads);
+  });
+
+  it('no vuelve a pintar si el estado no cambió (el tick de 30 s no reaplica colores)', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    try {
+      resetDb('sano');
+      const { env, engines } = fullEnv();
+      await renderTwin(env);
+      await vi.waitFor(() => expect(engines[0]?.calls.filter((c) => c.method === 'setStatuses')).toHaveLength(1));
+      await vi.advanceTimersByTimeAsync(65_000);
+      expect(engines[0]!.calls.filter((c) => c.method === 'setStatuses')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

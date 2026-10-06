@@ -43,6 +43,7 @@ describe('RouteErrorBoundary', () => {
   });
   afterEach(() => {
     consoleError.mockRestore();
+    vi.unstubAllGlobals();
   });
 
   it('un error de render en la sección muestra el mensaje y conserva el menú', async () => {

@@ -69,6 +69,18 @@ describe('ioSocketFactory perezoso', () => {
     clearTimeout = (handle: unknown): void => {
       this.timers.delete(handle as number);
     };
+    delays(): number[] {
+      return [...this.timers.values()].map((t) => t.ms);
+    }
+    /** Ejecuta todos los temporizadores pendientes (también los que se creen mientras tanto no: solo la tanda actual). */
+    fireAll(): number[] {
+      const batch = [...this.timers.entries()];
+      for (const [id, entry] of batch) {
+        this.timers.delete(id);
+        entry.fn();
+      }
+      return batch.map(([, entry]) => entry.ms);
+    }
     /** Ejecuta el único temporizador pendiente y devuelve su espera. */
     fire(): number {
       const [entry] = [...this.timers.entries()];
@@ -255,10 +267,22 @@ describe('ioSocketFactory perezoso', () => {
       socketFactory: createIoSocketFactory({ scheduler, loadIo: () => Promise.reject(new Error('chunk')) }),
       scheduler,
     });
+    const flush = async () => {
+      for (let i = 0; i < 5; i += 1) await Promise.resolve();
+    };
     client.start();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(client.getStatus()).toBe('reconnecting');
+    await flush();
+    // Solo el reintento propio del socket (1 s); un reintento de auth tendría espera 0.
+    expect(scheduler.delays()).toEqual([1_000]);
+    // Varias rondas: se disparan todos los temporizadores (del socket y, si existieran, de auth).
+    const fired: number[] = [];
+    for (let round = 0; round < 6; round += 1) {
+      fired.push(...scheduler.fireAll());
+      await flush();
+    }
+    expect(fired).toEqual([1_000, 3_000, 10_000, 30_000, 30_000, 30_000]);
     expect(refreshAccessToken).not.toHaveBeenCalled();
+    expect(client.getStatus()).toBe('reconnecting');
     client.stop();
     expect(scheduler.timers.size).toBe(0);
   });

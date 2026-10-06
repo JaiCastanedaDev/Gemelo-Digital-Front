@@ -91,4 +91,17 @@ describe('Dialog', () => {
     expect(screen.getByRole('button', { name: 'Cerrar' })).toBeDisabled();
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('si el foco cae al body, Tab y Mayús+Tab vuelven al diálogo', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir' }));
+    const dialog = screen.getByRole('dialog');
+    (document.activeElement as HTMLElement).blur();
+    expect(document.body).toHaveFocus();
+    await userEvent.tab();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.tab({ shift: true });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
 });

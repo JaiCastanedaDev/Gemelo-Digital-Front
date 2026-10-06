@@ -54,6 +54,22 @@ export function Dialog({ title, onClose, busy = false, children, footer, size = 
     };
   }, [opener]);
 
+  // Si el foco cae al <body> (p. ej. al deshabilitarse el botón enfocado), el Tab no pasa por el diálogo:
+  // se captura a nivel de documento para que nunca escape a la página de detrás.
+  useEffect(() => {
+    const onDocumentTab = (event: globalThis.KeyboardEvent) => {
+      const dialog = dialogRef.current;
+      if (event.key !== 'Tab' || !dialog || dialog.contains(document.activeElement)) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+      const target = event.shiftKey ? focusable[focusable.length - 1] : focusable[0];
+      if (!target) return;
+      event.preventDefault();
+      target.focus();
+    };
+    document.addEventListener('keydown', onDocumentTab);
+    return () => document.removeEventListener('keydown', onDocumentTab);
+  }, []);
+
   function trapTab(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'Tab') return;
     const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);

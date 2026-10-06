@@ -95,6 +95,8 @@ export function installXhrFormData(): void {
         const wasInFlight = inFlight;
         nativeAbort();
         // El interceptor de MSW no emite 'abort' si el handler aún no respondió; el navegador sí.
+        // Esta emulación depende de la versión de MSW (revisar al actualizar) y una respuesta tardía de un
+        // handler aún podría disparar 'load' en un xhr ya abortado; los tests no deben depender de eso.
         if (wasInFlight && abortEvents === before) {
           inFlight = false;
           emit('abort');

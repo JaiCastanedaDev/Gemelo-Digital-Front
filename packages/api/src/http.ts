@@ -273,6 +273,8 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     if (status === 401 && !retried) {
       let renewed = await options.refreshAccessToken();
       if (!renewed && options.waitForReauth) renewed = await options.waitForReauth();
+      // Si el usuario canceló mientras se renovaba la sesión, no se reenvía ni se muestra el 401.
+      if (upload.signal?.aborted) throw abortError();
       if (renewed) return doUpload(path, upload, true); // mismo archivo, una sola vez
     }
     let body: unknown = null;

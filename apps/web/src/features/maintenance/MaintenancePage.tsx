@@ -120,7 +120,10 @@ export function MaintenancePage() {
               now={now}
               label={LIST_LABEL[active]}
               canAct={wide}
-              onComplete={setCompleting}
+              onComplete={(task) => {
+                setNotice(''); // se vacía para que el siguiente aviso idéntico vuelva a anunciarse
+                setCompleting(task);
+              }}
               onViewEvidence={setViewing}
             />
           )}
@@ -137,6 +140,9 @@ export function MaintenancePage() {
           onCompleted={() => {
             setCompleting(null);
             setNotice('Tarea completada.');
+            // El botón que abrió el diálogo desaparece de la lista: el foco pasa a la pestaña activa
+            // (después de que el diálogo devuelva el foco a su origen).
+            setTimeout(() => tabRefs.current[active]?.focus(), 0);
           }}
         />
       )}

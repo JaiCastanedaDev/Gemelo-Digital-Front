@@ -255,6 +255,24 @@ describe('upload', () => {
     expect(FakeXhr.instances).toHaveLength(2);
   });
 
+  it('cancelar mientras se renueva la sesión no reenvía ni muestra el 401', async () => {
+    let finish: (ok: boolean) => void = () => {};
+    const refresh = vi.fn(() => new Promise<boolean>((resolve) => { finish = resolve; }));
+    const { client } = uploadClient({ refreshAccessToken: refresh });
+    const controller = new AbortController();
+    const outcome = client
+      .upload('/x', { schema: taskSchema, file, fieldName: 'evidence', signal: controller.signal })
+      .then(() => null, (error: unknown) => error);
+    await settle();
+    FakeXhr.instances[0]!.respond(401, { error: { code: 'UNAUTHORIZED', message: 'x' } });
+    await settle();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    controller.abort();
+    finish(true);
+    expect(await outcome).toMatchObject({ name: 'AbortError' });
+    expect(FakeXhr.instances).toHaveLength(1);
+  });
+
   it('413 es un ApiError con el código del servidor', async () => {
     const { client } = uploadClient();
     const promise = client.upload('/x', { schema: taskSchema, file, fieldName: 'evidence' });

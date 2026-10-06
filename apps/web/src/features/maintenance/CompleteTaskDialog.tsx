@@ -33,6 +33,9 @@ export function CompleteTaskDialog({
   const [progress, setProgress] = useState<number | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const unmountedRef = useRef(false);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const cancelUploadRef = useRef<HTMLButtonElement>(null);
+  const wasUploading = useRef(false);
   const preview = useObjectUrl(file && isImageType(file.type) ? file : null);
   const formId = useId();
   const inputId = useId();
@@ -46,6 +49,14 @@ export function CompleteTaskDialog({
       controllerRef.current?.abort();
     };
   }, []);
+
+  // El botón enfocado se deshabilita al subir: el foco se mueve a "Cancelar subida" y, si la subida termina
+  // sin éxito (cancelada o con error), vuelve al botón de completar para reintentar.
+  useEffect(() => {
+    if (uploading) cancelUploadRef.current?.focus();
+    else if (wasUploading.current && !unmountedRef.current) submitRef.current?.focus();
+    wasUploading.current = uploading;
+  }, [uploading]);
 
   function choose(event: ChangeEvent<HTMLInputElement>) {
     const picked = event.target.files?.[0] ?? null;
@@ -93,7 +104,7 @@ export function CompleteTaskDialog({
       footer={
         <>
           {uploading ? (
-            <Button variant="secondary" onClick={() => controllerRef.current?.abort()}>
+            <Button ref={cancelUploadRef} variant="secondary" onClick={() => controllerRef.current?.abort()}>
               Cancelar subida
             </Button>
           ) : (
@@ -101,7 +112,7 @@ export function CompleteTaskDialog({
               Cancelar
             </Button>
           )}
-          <Button type="submit" form={formId} disabled={!file || uploading}>
+          <Button ref={submitRef} type="submit" form={formId} disabled={!file || uploading}>
             Completar tarea
           </Button>
         </>

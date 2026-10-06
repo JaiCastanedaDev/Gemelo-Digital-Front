@@ -101,6 +101,7 @@ describe('CompleteTaskDialog', () => {
     expect(dialog.getByRole('button', { name: 'Cerrar' })).toBeDisabled();
     await userEvent.keyboard('{Escape}');
     expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(uploads).toBe(1));
     release();
     await waitFor(() => expect(onCompleted).toHaveBeenCalledTimes(1));
     expect(uploads).toBe(1);
@@ -120,6 +121,11 @@ describe('CompleteTaskDialog', () => {
 
   it('si la sesión expira durante la subida se renueva y se sube una sola vez más', async () => {
     let calls = 0;
+    let posts = 0;
+    const onStart = ({ request }: { request: Request }) => {
+      if (request.method === 'POST' && /\/maintenance\/[^/]+\/complete$/.test(new URL(request.url).pathname)) posts += 1;
+    };
+    server.events.on('request:start', onStart);
     server.use(
       http.post('*/api/v1/maintenance/:id/complete', () => {
         calls += 1;
@@ -130,7 +136,46 @@ describe('CompleteTaskDialog', () => {
     await userEvent.upload(fileInput(dialog), png());
     await userEvent.click(dialog.getByRole('button', { name: 'Completar tarea' }));
     await waitFor(() => expect(onCompleted).toHaveBeenCalledWith(expect.objectContaining({ status: 'DONE' })));
+    server.events.removeListener('request:start', onStart);
     expect(calls).toBe(1);
+    expect(posts).toBe(2); // el 401 y el reenvío, nada más
     expect(db.tasks.find((t) => t.id === 'mt-0002')?.status).toBe('DONE');
+  });
+
+  describe('foco', () => {
+    const hang = () =>
+      server.use(http.post('*/api/v1/maintenance/:id/complete', async () => { await new Promise(() => {}); return HttpResponse.json({}); }));
+
+    it('al empezar la subida el foco queda dentro del diálogo, en "Cancelar subida"', async () => {
+      hang();
+      const { dialog } = await open();
+      await userEvent.upload(fileInput(dialog), png());
+      await userEvent.click(dialog.getByRole('button', { name: 'Completar tarea' }));
+      const cancel = await dialog.findByRole('button', { name: 'Cancelar subida' });
+      await waitFor(() => expect(cancel).toHaveFocus());
+      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+    });
+
+    it('al cancelar el foco vuelve a "Completar tarea"', async () => {
+      hang();
+      const { dialog } = await open();
+      await userEvent.upload(fileInput(dialog), png());
+      await userEvent.click(dialog.getByRole('button', { name: 'Completar tarea' }));
+      await userEvent.click(await dialog.findByRole('button', { name: 'Cancelar subida' }));
+      await waitFor(() => expect(dialog.getByRole('button', { name: 'Completar tarea' })).toHaveFocus());
+      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+    });
+
+    it('tras un error 413 el foco vuelve a "Completar tarea" dentro del diálogo', async () => {
+      server.use(
+        http.post('*/api/v1/maintenance/:id/complete', () => HttpResponse.json({ error: { code: 'UPLOAD_TOO_LARGE', message: 'x' } }, { status: 413 }), { once: true }),
+      );
+      const { dialog } = await open();
+      await userEvent.upload(fileInput(dialog), png());
+      await userEvent.click(dialog.getByRole('button', { name: 'Completar tarea' }));
+      await dialog.findByRole('alert');
+      await waitFor(() => expect(dialog.getByRole('button', { name: 'Completar tarea' })).toHaveFocus());
+      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+    });
   });
 });

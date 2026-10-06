@@ -184,6 +184,32 @@ describe('página de mantenimiento', () => {
     expect(await evidence.findByRole('img')).toHaveAttribute('src', 'blob:test/1');
   });
 
+  it('al completar el foco pasa a la pestaña activa y un segundo aviso se vuelve a anunciar', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:test/1');
+    URL.revokeObjectURL = vi.fn();
+    await openMaintenance();
+    await screen.findByRole('list', { name: 'Tareas pendientes' });
+    const status = within(screen.getByRole('heading', { name: 'Mantenimiento' }).closest('div')!).getByRole('status');
+    const openFirst = async () => {
+      const list = await screen.findByRole('list', { name: 'Tareas pendientes' });
+      await userEvent.click(within(list).getAllByRole('button', { name: /^Completar: / })[0]!);
+      return within(screen.getByRole('dialog', { name: 'Completar tarea' }));
+    };
+    const complete = async (dialog: ReturnType<typeof within>) => {
+      await userEvent.upload(dialog.getByLabelText(/^Evidencia/), new File([new Uint8Array(8)], 'foto.png', { type: 'image/png' }));
+      await userEvent.click(dialog.getByRole('button', { name: 'Completar tarea' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    };
+    await complete(await openFirst());
+    await waitFor(() => expect(status).toHaveTextContent('Tarea completada.'));
+    await waitFor(() => expect(screen.getByRole('tab', { selected: true })).toHaveFocus());
+    const second = await openFirst();
+    expect(status).toBeEmptyDOMElement(); // se vació al empezar otra: el siguiente aviso es un cambio real
+    await complete(second);
+    await waitFor(() => expect(status).toHaveTextContent('Tarea completada.'));
+    await waitFor(() => expect(screen.getByRole('tab', { selected: true })).toHaveFocus());
+  });
+
   it('el residente no entra ni consulta mantenimiento', async () => {
     const services = await openMaintenance('/mantenimiento', 'residente');
     expect(await screen.findByRole('heading', { name: 'Sin permiso' })).toBeInTheDocument();

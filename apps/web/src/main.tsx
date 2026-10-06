@@ -1,3 +1,4 @@
+import './app/zodJitless';
 import { StrictMode, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';

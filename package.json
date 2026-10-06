@@ -14,6 +14,7 @@
     "typecheck": "turbo run typecheck",
     "lint": "eslint .",
     "e2e": "pnpm --filter @gd/web e2e",
+    "e2e:csp": "pnpm --filter @gd/web e2e:csp",
     "format": "prettier --write ."
   },
   "devDependencies": {

@@ -64,6 +64,7 @@ async function buildEngine(components: OBC.Components, container: HTMLElement, o
   const storeyChildren = new Map<string, Set<number>>();
   const applied = new Map<number, TwinStyleKey>();
   let pulseToken = 0;
+  let activePulseId: number | null = null;
   let disposed = false;
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -176,18 +177,31 @@ async function buildEngine(components: OBC.Components, container: HTMLElement, o
     async focus(guid, { pulse, animate }) {
       pulseToken += 1;
       const token = pulseToken;
+      activePulseId = null;
       if (guid === null || !model) return;
       const id = localByGuid.get(guid);
       if (id === undefined) return;
-      const [box] = await model.getBoxes([id]);
-      if (box) await frame(box, animate);
+      const target = model;
+      activePulseId = pulse ? id : null;
+      const box = await enqueue(async () => (await target.getBoxes([id]))[0]);
+      if (token !== pulseToken) return; // otro enfoque lo reemplazó antes de encuadrar
+      if (box) await enqueue(() => frame(box, animate));
       if (!pulse) return;
-      const key = applied.get(id) ?? 'UNKNOWN';
+      /** El color vigente se lee en cada paso: `setStatuses` puede cambiarlo mientras dura el pulso. */
+      const current = () => applied.get(id) ?? 'UNKNOWN';
       for (let step = 0; step < PULSE_STEPS && token === pulseToken && !disposed; step += 1) {
-        await enqueue(() => highlight(step % 2 === 0 ? 'PULSE' : key, new Set([id])).then(() => fragments.core.update(true)));
+        await enqueue(() => {
+          if (token !== pulseToken) return Promise.resolve();
+          return highlight(step % 2 === 0 ? 'PULSE' : current(), new Set([id])).then(() => fragments.core.update(true));
+        });
         await sleep(PULSE_INTERVAL_MS);
       }
-      await enqueue(() => highlight(key, new Set([id])).then(() => fragments.core.update(true)));
+      // Restaurar siempre con el color VIGENTE (nunca uno capturado antes); si un pulso más nuevo
+      // sigue sobre este mismo elemento, ese pulso se encarga de restaurarlo.
+      await enqueue(() => {
+        if (token !== pulseToken && activePulseId === id) return Promise.resolve();
+        return highlight(current(), new Set([id])).then(() => fragments.core.update(true));
+      });
     },
 
     async pick(clientX, clientY) {

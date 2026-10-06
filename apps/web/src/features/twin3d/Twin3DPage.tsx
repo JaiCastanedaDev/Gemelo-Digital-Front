@@ -1,15 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useSearchParams } from 'react-router';
+import { SensorDetailPanel } from '../sensors/SensorDetailPanel';
+import { useSensorSelection } from '../sensors/useSensorSelection';
 import { AlertsNotice } from '../sensors/StatusParts';
 import { useSensorStatuses } from '../sensors/useSensorStatuses';
 import { locateSensors, type SensorRef } from './model/twinMapping';
 import { styleKeyFor, type TwinStyleKey } from './model/statusStyle';
 import { TwinFallback } from './TwinFallback';
 import { TwinLegend } from './TwinLegend';
+import { TwinToolbar } from './TwinToolbar';
+import { readTwinView, withTwinView, type TwinCategory } from './model/twinView';
 import { TwinViewport } from './TwinViewport';
 import { useMediaQuery } from './useMediaQuery';
 import { useTwinScene } from './useTwinScene';
 import { useTwinEnvironment } from './twinEnvironment';
 import styles from './Twin3D.module.css';
+
+const CLICK_THRESHOLD_PX = 5;
 
 export default function Twin3DPage() {
   const env = useTwinEnvironment();
@@ -18,23 +25,101 @@ export default function Twin3DPage() {
   const containerRef = useRef<HTMLDivElement>(null);
   const { scene, retry } = useTwinScene(containerRef, supported && wide);
 
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)', false);
+  const [params, setParams] = useSearchParams();
+  const twinView = readTwinView(params);
+  const selection = useSensorSelection();
+  const sensorId = selection.view.sensorId;
+
   const { sensors, alertsState, statuses, retryAlerts } = useSensorStatuses();
   const sensorRefs = useMemo<SensorRef[]>(
-    () => (sensors.data?.data ?? []).map((s) => ({ sensor_id: s.sensor_id, name: s.name, zone: s.zone, category: s.category })),
+    () =>
+      (sensors.data?.data ?? []).map((s) => ({
+        sensor_id: s.sensor_id,
+        name: s.name,
+        zone: s.zone,
+        category: s.category,
+      })),
     [sensors.data],
   );
   const location = useMemo(
     () =>
       scene.phase === 'ready'
-        ? locateSensors({ mapping: scene.mapping, modelVersion: env.modelSource.version, sensors: sensorRefs, foundGuids: scene.foundGuids })
+        ? locateSensors({
+            mapping: scene.mapping,
+            modelVersion: env.modelSource.version,
+            sensors: sensorRefs,
+            foundGuids: scene.foundGuids,
+          })
         : null,
     [scene, env, sensorRefs],
   );
+  const storeyId =
+    scene.phase === 'ready' && twinView.storeyId && scene.info.storeys.some((s) => s.id === twinView.storeyId)
+      ? twinView.storeyId
+      : null;
+  const category = twinView.category ?? null;
+  const hiddenGuids = useMemo(() => {
+    if (!location || !category) return new Set<string>();
+    const categoryById = new Map(sensorRefs.map((s) => [s.sensor_id, s.category] as const));
+    return new Set(
+      location.located.filter((l) => categoryById.get(l.sensorId) !== category).map((l) => l.guid),
+    );
+  }, [location, category, sensorRefs]);
+  const hiddenKey = useMemo(() => [...hiddenGuids].sort().join(), [hiddenGuids]);
+  useEffect(() => {
+    if (scene.phase !== 'ready') return;
+    void scene.engine.setVisibility({ storeyId, hiddenGuids });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `hiddenGuids` cambia de identidad; `hiddenKey` es su contenido
+  }, [scene, storeyId, hiddenKey]);
+
+  const focusGuid = useMemo(
+    () => (sensorId ? (location?.located.find((l) => l.sensorId === sensorId)?.guid ?? null) : null),
+    [location, sensorId],
+  );
+  const reducedMotionRef = useRef(reducedMotion);
+  reducedMotionRef.current = reducedMotion;
+  const sensorsLoaded = sensors.data !== undefined;
+  useEffect(() => {
+    if (scene.phase !== 'ready') return;
+    if (sensorId && !sensorsLoaded) return;
+    const motion = !reducedMotionRef.current;
+    void scene.engine.focus(focusGuid, { pulse: motion, animate: motion });
+  }, [scene, sensorId, focusGuid, sensorsLoaded]);
+  const unlocatedNotice =
+    sensorId !== undefined && (location?.unlocated.some((u) => u.sensorId === sensorId) ?? false);
+
+  const changeView = (patch: { storeyId?: string | null; category?: TwinCategory | null }) =>
+    setParams(withTwinView(params, patch), { replace: true });
+
+  const downRef = useRef<{ x: number; y: number } | null>(null);
+  const onPointerDown = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    downRef.current = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
+  }, []);
+  const readyEngine = scene.phase === 'ready' ? scene.engine : null;
+  const onPointerUp = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      const down = downRef.current;
+      downRef.current = null;
+      if (!down || event.button !== 0 || !readyEngine || !location) return;
+      if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > CLICK_THRESHOLD_PX) return;
+      void readyEngine.pick(event.clientX, event.clientY).then((guid) => {
+        const hit = guid === null ? undefined : location.located.find((l) => l.guid === guid);
+        if (hit) selection.select(hit.sensorId);
+      });
+    },
+    [readyEngine, location, selection],
+  );
+
   const entries = useMemo(
-    () => new Map((location?.located ?? []).map((l) => [l.guid, styleKeyFor(statuses.get(l.sensorId))] as const)),
+    () =>
+      new Map((location?.located ?? []).map((l) => [l.guid, styleKeyFor(statuses.get(l.sensorId))] as const)),
     [location, statuses],
   );
-  const entriesKey = useMemo(() => JSON.stringify([...entries].sort(([a], [b]) => a.localeCompare(b))), [entries]);
+  const entriesKey = useMemo(
+    () => JSON.stringify([...entries].sort(([a], [b]) => a.localeCompare(b))),
+    [entries],
+  );
   const [counts, setCounts] = useState<Record<TwinStyleKey, number> | null>(null);
   useEffect(() => {
     if (scene.phase !== 'ready' || entries.size === 0) {
@@ -44,7 +129,14 @@ export default function Twin3DPage() {
     let cancelled = false;
     void scene.engine.setStatuses(entries).then(() => {
       if (cancelled) return;
-      const next: Record<TwinStyleKey, number> = { CRITICAL: 0, WARNING: 0, INFO: 0, OK: 0, OFFLINE: 0, UNKNOWN: 0 };
+      const next: Record<TwinStyleKey, number> = {
+        CRITICAL: 0,
+        WARNING: 0,
+        INFO: 0,
+        OK: 0,
+        OFFLINE: 0,
+        UNKNOWN: 0,
+      };
       for (const key of entries.values()) next[key] += 1;
       setCounts(next);
     });
@@ -61,33 +153,66 @@ export default function Twin3DPage() {
         <p className={styles.intro}>Estado de los sensores sobre el modelo del conjunto.</p>
       </header>
       {!wide ? (
-        <TwinFallback title="Disponible en tablet o escritorio" detail="Abre esta sección desde una pantalla más grande." />
+        <TwinFallback
+          title="Disponible en tablet o escritorio"
+          detail="Abre esta sección desde una pantalla más grande."
+        />
       ) : !supported ? (
         <TwinFallback title="El visor 3D no está disponible en este dispositivo" />
       ) : (
-        <>
-          {scene.phase === 'error' && <TwinFallback title={scene.message} onRetry={retry} />}
-          {scene.phase === 'ready' && scene.mappingFailed && (
-            <p role="status" aria-label="Aviso del mapa de sensores" className={styles.notice}>
-              No se pudo cargar el mapa de sensores; los sensores aparecen sin ubicación en el modelo.
-            </p>
+        <div className={styles.layout} data-detail={sensorId ? 'open' : undefined}>
+          <div className={styles.main}>
+            {scene.phase === 'error' && <TwinFallback title={scene.message} onRetry={retry} />}
+            {scene.phase === 'ready' && (
+              <TwinToolbar
+                storeys={scene.info.storeys}
+                storeyId={storeyId}
+                onStorey={(id) => changeView({ storeyId: id })}
+                category={category}
+                onCategory={(next) => changeView({ category: next })}
+              />
+            )}
+            {scene.phase === 'ready' && unlocatedNotice && (
+              <p role="status" className={styles.notice}>
+                Este sensor no tiene ubicación en el modelo 3D.
+              </p>
+            )}
+            {scene.phase === 'ready' && scene.mappingFailed && (
+              <p role="status" aria-label="Aviso del mapa de sensores" className={styles.notice}>
+                No se pudo cargar el mapa de sensores; los sensores aparecen sin ubicación en el modelo.
+              </p>
+            )}
+            <TwinViewport
+              containerRef={containerRef}
+              scene={scene}
+              hidden={scene.phase === 'error'}
+              onPointerDown={onPointerDown}
+              onPointerUp={onPointerUp}
+              extraData={{
+                storey: storeyId ?? 'todos',
+                'hidden-sensors': hiddenGuids.size,
+                'focused-sensor': sensorId && focusGuid ? sensorId : undefined,
+                'status-counts': counts ? JSON.stringify(counts) : undefined,
+                'located-sensors': location?.located.length,
+              }}
+            />
+            {scene.phase === 'ready' && (
+              <>
+                <TwinLegend showUnknown={alertsState !== 'ready'} />
+                <AlertsNotice state={alertsState} onRetry={retryAlerts} />
+              </>
+            )}
+          </div>
+          {sensorId && (
+            <SensorDetailPanel
+              key={sensorId}
+              sensorId={sensorId}
+              range={selection.view.range}
+              onRangeChange={selection.setRange}
+              onClose={selection.close}
+            />
           )}
-          <TwinViewport
-            containerRef={containerRef}
-            scene={scene}
-            hidden={scene.phase === 'error'}
-            extraData={{
-              'status-counts': counts ? JSON.stringify(counts) : undefined,
-              'located-sensors': location?.located.length,
-            }}
-          />
-          {scene.phase === 'ready' && (
-            <>
-              <TwinLegend showUnknown={alertsState !== 'ready'} />
-              <AlertsNotice state={alertsState} onRetry={retryAlerts} />
-            </>
-          )}
-        </>
+        </div>
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { StrictMode } from 'react';
@@ -253,5 +253,112 @@ describe('Gemelo 3D — estados en el modelo', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('Gemelo 3D — interacciones', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  type Vis = { storeyId: string | null; hiddenGuids: Set<string> };
+  const focusCall = (engine: FakeTwinEngine | undefined) => engine?.calls.find((c) => c.method === 'focus' && c.args[0] !== null);
+
+  it('aislar un piso lo pasa al motor y lo refleja en la URL', async () => {
+    const { env, engines } = fullEnv();
+    await renderTwin(env);
+    await waitFor(() => expect(engines[0]?.last('setVisibility')).toBeDefined());
+    const toolbar = screen.getByRole('group', { name: 'Piso' });
+    expect(within(toolbar).getByRole('button', { name: 'Todos los pisos' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(within(toolbar).getByRole('button', { name: 'Piso 1' }));
+    await waitFor(() => expect(engines[0]?.last<Vis>('setVisibility')?.storeyId).toBe('piso-1'));
+    expect(within(toolbar).getByRole('button', { name: 'Piso 1' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(within(toolbar).getByRole('button', { name: 'Todos los pisos' }));
+    await waitFor(() => expect(engines[0]?.last<Vis>('setVisibility')?.storeyId).toBeNull());
+  });
+
+  it('un ?piso= que no existe en el modelo se ignora', async () => {
+    const { env, engines } = fullEnv();
+    await renderTwin(env, '/gemelo?piso=torre-9');
+    await waitFor(() => expect(engines[0]?.last('setVisibility')).toBeDefined());
+    expect(engines[0]?.last<Vis>('setVisibility')?.storeyId).toBeNull();
+  });
+
+  it('filtrar por categoría oculta los sensores de las demás', async () => {
+    const { env, engines } = fullEnv();
+    await renderTwin(env);
+    await waitFor(() => expect(engines[0]?.last('setVisibility')).toBeDefined());
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Categoría' }), 'comfort');
+    await waitFor(() => {
+      const visibility = engines[0]!.last<Vis>('setVisibility')!;
+      expect(visibility.hiddenGuids.size).toBe(17); // 12 estructurales + 5 de consumo
+      expect(visibility.hiddenGuids.has(guidOf('co2-gym'))).toBe(false);
+      expect(visibility.hiddenGuids.has(guidOf('water-main'))).toBe(true);
+    });
+  });
+
+  it('?sensor= enfoca la cámara en el sensor, con pulso, y abre su panel', async () => {
+    const { env, engines } = fullEnv();
+    await renderTwin(env, '/gemelo?sensor=acc-t1-sotano');
+    const panel = await screen.findByRole('complementary', { name: 'Detalle del sensor' });
+    expect(await within(panel).findByRole('heading', { name: 'Acelerómetro Sótano Torre 1' })).toBeInTheDocument();
+    await waitFor(() => expect(focusCall(engines[0])?.args).toEqual([guidOf('acc-t1-sotano'), { pulse: true, animate: true }]));
+  });
+
+  it('con prefers-reduced-motion no hay pulso ni animación de cámara', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('prefers-reduced-motion') || query.includes('min-width'),
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    const { env, engines } = fullEnv();
+    await renderTwin(env, '/gemelo?sensor=acc-t1-sotano');
+    await waitFor(() => expect(focusCall(engines[0])?.args[1]).toEqual({ pulse: false, animate: false }));
+  });
+
+  it('un sensor real sin ubicación en el modelo avisa y abre el panel igual', async () => {
+    const partial = parseTwinMapping({ model_version: 'sample-1', mappings: mapping.mappings.filter((m) => m.sensor_id !== 'water-main') });
+    const { env, engines } = twinEnv({ mappingSource: { load: async () => partial } });
+    await renderTwin(env, '/gemelo?sensor=water-main');
+    expect(await screen.findByText('Este sensor no tiene ubicación en el modelo 3D.')).toBeInTheDocument();
+    expect(await screen.findByRole('complementary', { name: 'Detalle del sensor' })).toBeInTheDocument();
+    expect(focusCall(engines[0])).toBeUndefined();
+  });
+
+  it('un ?sensor= malicioso no rompe el visor', async () => {
+    const { env } = fullEnv();
+    await renderTwin(env, '/gemelo?sensor=%3Cscript%3E');
+    await waitFor(() => expect(screen.getByRole('img', { name: /Modelo 3D/ })).toHaveAttribute('data-twin-state', 'ready'));
+    expect(screen.queryByRole('complementary', { name: 'Detalle del sensor' })).not.toBeInTheDocument();
+  });
+
+  it('un ?sensor= inexistente muestra "No encontramos este sensor."', async () => {
+    const { env } = fullEnv();
+    await renderTwin(env, '/gemelo?sensor=no-existe');
+    expect(await screen.findByText('No encontramos este sensor.')).toBeInTheDocument();
+  });
+
+  it('un clic sobre un sensor en el 3D abre su panel; un arrastre no selecciona', async () => {
+    const { env, engines } = fullEnv({ pickResult: guidOf('co2-gym') });
+    await renderTwin(env);
+    const viewport = await screen.findByRole('img', { name: /Modelo 3D/ });
+    await waitFor(() => expect(viewport).toHaveAttribute('data-twin-state', 'ready'));
+    fireEvent.pointerDown(viewport, { clientX: 10, clientY: 10, button: 0 });
+    fireEvent.pointerUp(viewport, { clientX: 80, clientY: 10, button: 0 });
+    expect(engines[0]?.calls.some((c) => c.method === 'pick')).toBe(false);
+    fireEvent.pointerDown(viewport, { clientX: 100, clientY: 120, button: 0 });
+    fireEvent.pointerUp(viewport, { clientX: 101, clientY: 121, button: 0 });
+    await waitFor(() => expect(engines[0]?.calls.find((c) => c.method === 'pick')?.args).toEqual([101, 121]));
+    const panel = await screen.findByRole('complementary', { name: 'Detalle del sensor' });
+    expect(await within(panel).findByRole('heading', { name: 'CO₂ Gimnasio' })).toBeInTheDocument();
+  });
+
+  it('cambiar de piso en ráfaga deja el último pedido (sin carreras)', async () => {
+    const { env, engines } = fullEnv();
+    await renderTwin(env);
+    await waitFor(() => expect(engines[0]?.last('setVisibility')).toBeDefined());
+    const toolbar = screen.getByRole('group', { name: 'Piso' });
+    await userEvent.click(within(toolbar).getByRole('button', { name: 'Sótano' }));
+    await userEvent.click(within(toolbar).getByRole('button', { name: 'Cubierta' }));
+    await userEvent.click(within(toolbar).getByRole('button', { name: 'Piso 1' }));
+    await waitFor(() => expect(engines[0]?.last<Vis>('setVisibility')?.storeyId).toBe('piso-1'));
   });
 });

@@ -18,3 +18,23 @@ test('el visor 3D carga el modelo de ejemplo y queda listo sin salir de localhos
   await expect(viewport).toHaveAttribute('data-located-sensors', '22');
   expect(external, 'ninguna petición sale de localhost (nada de unpkg)').toEqual([]);
 });
+
+test('aislar piso, filtrar por categoría y enfocar un sensor desde la URL', async ({ page }) => {
+  await login(page, ADMIN, PASSWORD, '/login?escenario=critico');
+  await expectHome(page);
+  await page.goto('/gemelo');
+  const viewport = page.locator('[data-twin-state]');
+  await expect(viewport).toHaveAttribute('data-twin-state', 'ready', { timeout: 60_000 });
+
+  await page.getByRole('group', { name: 'Piso' }).getByRole('button', { name: 'Piso 1' }).click();
+  await expect(page).toHaveURL(/piso=piso-1/);
+  await expect(viewport).toHaveAttribute('data-storey', 'piso-1');
+
+  await page.getByLabel('Categoría').selectOption('comfort');
+  await expect(viewport).toHaveAttribute('data-hidden-sensors', '17');
+
+  await page.goto('/gemelo?sensor=acc-t1-sotano');
+  await expect(page.locator('[data-twin-state]')).toHaveAttribute('data-twin-state', 'ready', { timeout: 60_000 });
+  await expect(page.locator('[data-twin-state]')).toHaveAttribute('data-focused-sensor', 'acc-t1-sotano');
+  await expect(page.getByRole('complementary', { name: 'Detalle del sensor' })).toContainText('Acelerómetro Sótano Torre 1');
+});

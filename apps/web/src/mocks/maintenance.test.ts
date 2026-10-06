@@ -157,10 +157,15 @@ describe('contrato HTTP crudo del mock', () => {
     expect(res.status).toBe(422);
   });
 
-  it('el reporte con rango ausente o inválido responde 422', async () => {
+  it('el reporte sin ningún límite devuelve el PDF por defecto', async () => {
+    const res = await fetch('http://localhost/api/v1/reports/structural_health', { headers: auth(await tokenAdmin()) });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/pdf');
+  });
+
+  it('el reporte con un solo límite o un rango inválido responde 422', async () => {
     const token = await tokenAdmin();
     const queries = [
-      '',
       '?desde=2026-09-01',
       '?hasta=2026-10-01',
       '?desde=hoy&hasta=2026-10-01',

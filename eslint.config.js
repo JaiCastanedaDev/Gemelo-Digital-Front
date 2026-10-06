@@ -10,6 +10,9 @@ export default tseslint.config(
       '**/.turbo/**',
       '**/playwright-report/**',
       '**/test-results/**',
+      // Worktrees de agentes y su espacio temporal: son copias del repo, no código propio.
+      '.claude/**',
+      '.superpowers/**',
       'apps/web/public/mockServiceWorker.js',
     ],
   },

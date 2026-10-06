@@ -62,7 +62,10 @@ export function useTwinScene(containerRef: RefObject<HTMLDivElement | null>, ena
         }
         engine = created;
         created.onContextLost(() => {
-          if (!disposed) setScene({ phase: 'error', kind: 'webgl', message: 'Se perdió el contexto gráfico del visor 3D.' });
+          if (disposed) return;
+          created.dispose(); // contexto perdido: se libera ya, sin esperar a Reintentar
+          engine = null;
+          setScene({ phase: 'error', kind: 'webgl', message: 'Se perdió el contexto gráfico del visor 3D.' });
         });
 
         setScene({ phase: 'loading', step: 'procesamiento', progress: 0 });

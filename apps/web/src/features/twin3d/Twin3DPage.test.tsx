@@ -411,8 +411,76 @@ describe('Gemelo 3D — equivalente accesible y robustez', () => {
     await waitFor(() => expect(screen.getByRole('img', { name: /Modelo 3D/ })).toHaveAttribute('data-twin-state', 'ready'));
     act(() => engines[0]?.loseContext());
     expect(await screen.findByRole('alert')).toHaveTextContent('Se perdió el contexto gráfico del visor 3D.');
+    expect(engines[0]?.disposed).toBe(true); // liberado en cuanto aparece el error, antes de Reintentar
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     await waitFor(() => expect(engines).toHaveLength(2));
     expect(engines[0]?.disposed).toBe(true);
+  });
+});
+
+describe('Gemelo 3D — sensores, visibilidad y mapa (ronda final)', () => {
+  const ready = () => waitFor(() => expect(screen.getByRole('img', { name: /Modelo 3D/ })).toHaveAttribute('data-twin-state', 'ready'));
+
+  it('si GET /sensors falla avisa con alerta y Reintentar, sin lista vacía', async () => {
+    server.use(http.get('*/api/v1/sensors', () => HttpResponse.json({}, { status: 500 })));
+    const { env } = fullEnv();
+    await renderTwin(env);
+    await ready();
+    expect(await screen.findByText('No pudimos cargar los sensores.', undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Sensores en el modelo' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  });
+
+  it('mientras los sensores cargan dice "Cargando sensores…" y no muestra la lista', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    server.use(
+      http.get('*/api/v1/sensors', async () => {
+        await gate;
+        return HttpResponse.json({ data: [], next_cursor: null });
+      }),
+    );
+    const { env } = fullEnv();
+    await renderTwin(env);
+    await ready();
+    expect(await screen.findByRole('status', { name: 'Estado de la carga de sensores' })).toHaveTextContent('Cargando sensores…');
+    expect(screen.queryByRole('list', { name: 'Sensores en el modelo' })).not.toBeInTheDocument();
+    release();
+  });
+
+  it('expone cuántos elementos quedan visibles al aislar un piso y al volver a todos', async () => {
+    const { env } = fullEnv({ totalItems: 90 });
+    await renderTwin(env);
+    const viewport = await screen.findByRole('img', { name: /Modelo 3D/ });
+    await waitFor(() => expect(viewport).toHaveAttribute('data-total-items', '90'));
+    expect(viewport).toHaveAttribute('data-visible-items', '90');
+    const toolbar = screen.getByRole('group', { name: 'Piso' });
+    await userEvent.click(within(toolbar).getByRole('button', { name: 'Piso 1' }));
+    await waitFor(() => expect(viewport).toHaveAttribute('data-visible-items', '30'));
+    await userEvent.click(within(toolbar).getByRole('button', { name: 'Todos los pisos' }));
+    await waitFor(() => expect(viewport).toHaveAttribute('data-visible-items', '90'));
+  });
+
+  it('una entrada del mapa sin GlobalId dice "Sin elemento asignado en el mapa"', async () => {
+    const nulled = parseTwinMapping({
+      model_version: 'sample-1',
+      mappings: mapping.mappings.map((m) => (m.sensor_id === 'water-main' ? { ...m, ifc_global_id: null } : m)),
+    });
+    const { env } = twinEnv({ mappingSource: { load: async () => nulled } });
+    await renderTwin(env);
+    await userEvent.click(await screen.findByText('Sin ubicación en el modelo (1)'));
+    expect(screen.getAllByText('Sin elemento asignado en el mapa')).toHaveLength(1);
+  });
+
+  it('un filtro de categoría sin sensores muestra "Sin sensores en esta categoría."', async () => {
+    const onlyStructural = parseTwinMapping({
+      model_version: 'sample-1',
+      mappings: mapping.mappings.filter((m) => m.sensor_id === 'acc-t1-sotano'),
+    });
+    const { env } = twinEnv({ mappingSource: { load: async () => onlyStructural } });
+    await renderTwin(env);
+    await ready();
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Categoría' }), 'comfort');
+    expect(await screen.findByText('Sin sensores en esta categoría.')).toBeInTheDocument();
   });
 });

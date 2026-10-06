@@ -4,6 +4,8 @@ import { SensorDetailPanel } from '../sensors/SensorDetailPanel';
 import { useSensorSelection } from '../sensors/useSensorSelection';
 import { AlertsNotice } from '../sensors/StatusParts';
 import { useSensorStatuses } from '../sensors/useSensorStatuses';
+import { Button } from '../../ui/Button';
+import type { TwinVisibleCount } from './engine/twinEngine';
 import { locateSensors, type SensorRef } from './model/twinMapping';
 import { styleKeyFor, type TwinStyleKey } from './model/statusStyle';
 import { TwinFallback } from './TwinFallback';
@@ -69,9 +71,19 @@ export default function Twin3DPage() {
     );
   }, [location, category, sensorRefs]);
   const hiddenKey = useMemo(() => [...hiddenGuids].sort().join(), [hiddenGuids]);
+  const [visibleCount, setVisibleCount] = useState<TwinVisibleCount | null>(null);
   useEffect(() => {
-    if (scene.phase !== 'ready') return;
-    void scene.engine.setVisibility({ storeyId, hiddenGuids });
+    if (scene.phase !== 'ready') {
+      setVisibleCount(null);
+      return;
+    }
+    let cancelled = false;
+    void scene.engine.setVisibility({ storeyId, hiddenGuids }).then((count) => {
+      if (!cancelled && count) setVisibleCount(count);
+    });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `hiddenGuids` cambia de identidad; `hiddenKey` es su contenido
   }, [scene, storeyId, hiddenKey]);
 
@@ -213,6 +225,8 @@ export default function Twin3DPage() {
                 'focused-sensor': sensorId && focusGuid ? sensorId : undefined,
                 'status-counts': counts ? JSON.stringify(counts) : undefined,
                 'located-sensors': location?.located.length,
+                'visible-items': visibleCount?.visible,
+                'total-items': visibleCount?.total,
               }}
             />
             {scene.phase === 'ready' && (
@@ -221,10 +235,24 @@ export default function Twin3DPage() {
                 <AlertsNotice state={alertsState} onRetry={retryAlerts} />
               </>
             )}
-            {location && (
+            {scene.phase === 'ready' && sensors.isError && (
+              <div role="alert" className={styles.notice}>
+                <p>No pudimos cargar los sensores.</p>
+                <Button variant="secondary" onClick={() => void sensors.refetch()}>
+                  Reintentar
+                </Button>
+              </div>
+            )}
+            {scene.phase === 'ready' && !sensors.isError && sensors.data === undefined && (
+              <p role="status" aria-label="Estado de la carga de sensores" className={styles.notice}>
+                Cargando sensores…
+              </p>
+            )}
+            {location && sensors.data !== undefined && (
               <>
                 <TwinSensorList
                   items={listItems}
+                  filtered={category !== null}
                   selectedId={sensorId ?? null}
                   now={now}
                   onSelect={selection.select}

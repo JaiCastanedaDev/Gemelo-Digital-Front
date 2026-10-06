@@ -21,7 +21,12 @@ function material(style: { color: string; opacity: number; transparent: boolean 
 
 function attributeText(item: FRAGS.ItemData | undefined, key: string): string | null {
   const attribute: unknown = item?.[key];
-  if (typeof attribute === 'object' && attribute !== null && 'value' in attribute && typeof attribute.value === 'string') {
+  if (
+    typeof attribute === 'object' &&
+    attribute !== null &&
+    'value' in attribute &&
+    typeof attribute.value === 'string'
+  ) {
     return attribute.value;
   }
   return null;
@@ -29,7 +34,11 @@ function attributeText(item: FRAGS.ItemData | undefined, key: string): string | 
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-async function buildEngine(components: OBC.Components, container: HTMLElement, options: TwinEngineOptions): Promise<TwinEngine> {
+async function buildEngine(
+  components: OBC.Components,
+  container: HTMLElement,
+  options: TwinEngineOptions,
+): Promise<TwinEngine> {
   const worlds = components.get(OBC.Worlds);
   const world = worlds.create<OBC.SimpleScene, OBC.SimpleCamera, OBC.SimpleRenderer>();
   world.scene = new OBC.SimpleScene(components);
@@ -69,7 +78,7 @@ async function buildEngine(components: OBC.Components, container: HTMLElement, o
   let queue: Promise<unknown> = Promise.resolve();
 
   /** Las operaciones sobre el modelo se serializan: cambiar de piso o filtro en ráfaga no se pisa. */
-  const enqueue = <T,>(task: () => Promise<T>): Promise<T> => {
+  const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
     const next = queue.then(() => (disposed ? (undefined as T) : task()));
     queue = next.catch(() => undefined);
     return next;
@@ -98,8 +107,19 @@ async function buildEngine(components: OBC.Components, container: HTMLElement, o
     const center = box.getCenter(new THREE.Vector3());
     const distance = Math.max(8, box.getSize(new THREE.Vector3()).length() * 0.9);
     await world.camera.controls.setLookAt(
-      center.x + distance, center.y + distance * 0.7, center.z + distance, center.x, center.y, center.z, animate,
+      center.x + distance,
+      center.y + distance * 0.7,
+      center.z + distance,
+      center.x,
+      center.y,
+      center.z,
+      animate,
     );
+  };
+
+  /** Si el visor se liberó a mitad de una operación asíncrona, se corta sin tocar el FragmentsManager. */
+  const assertAlive = () => {
+    if (disposed) throw new Error('disposed');
   };
 
   const engine: TwinEngine = {
@@ -107,28 +127,37 @@ async function buildEngine(components: OBC.Components, container: HTMLElement, o
       const loader = components.get(OBC.IfcLoader);
       // autoSetWasm descargaría web-ifc.wasm desde unpkg: se apunta al WASM local.
       await loader.setup({ autoSetWasm: false, wasm: { path: options.wasmPath, absolute: true } });
+      assertAlive();
       const loaded = await loader.load(bytes, true, 'gemelo', {
         processData: { progressCallback: (progress) => onProgress?.(Math.min(1, Math.max(0, progress))) },
       });
+      assertAlive();
       model = loaded;
       allIds = await loaded.getItemsIdsWithGeometry();
+      assertAlive();
 
       const categories = await loaded.getItemsOfCategories([/IFCBUILDINGSTOREY/]);
+      assertAlive();
       const storeyIds = categories['IFCBUILDINGSTOREY'] ?? [];
       const data = await loaded.getItemsData(storeyIds, { attributesDefault: true });
+      assertAlive();
       const names = storeyIds.map((_, index) => attributeText(data[index], 'Name') ?? `Piso ${index + 1}`);
       const ids = uniqueStoreyIds(names);
       const storeys: TwinModelInfo['storeys'] = [];
       for (const [index, localId] of storeyIds.entries()) {
         const id = ids[index] ?? `piso-${index + 1}`;
         storeys.push({ id, name: names[index] ?? id });
-        storeyChildren.set(id, new Set(await loaded.getItemsChildren([localId])));
+        const children = await loaded.getItemsChildren([localId]);
+        assertAlive();
+        storeyChildren.set(id, new Set(children));
       }
 
       const boxes = await loaded.getBoxes(allIds);
+      assertAlive();
       const all = new THREE.Box3();
       for (const box of boxes) all.union(box);
       if (!all.isEmpty()) await frame(all, false);
+      assertAlive();
       await fragments.core.update(true);
       return { storeys };
     },
@@ -136,6 +165,7 @@ async function buildEngine(components: OBC.Components, container: HTMLElement, o
     async resolveElements(guids) {
       if (!model) return new Set();
       const ids = await model.getLocalIdsByGuids([...guids]);
+      assertAlive();
       const found = new Set<string>();
       guids.forEach((guid, index) => {
         const id = ids[index];
@@ -160,7 +190,7 @@ async function buildEngine(components: OBC.Components, container: HTMLElement, o
 
     setVisibility(visibility) {
       return enqueue(async () => {
-        if (!model) return;
+        if (!model) return { visible: 0, total: 0 };
         const hiddenNodeIds = new Set<number>();
         for (const guid of visibility.hiddenGuids) {
           const id = localByGuid.get(guid);
@@ -171,6 +201,7 @@ async function buildEngine(components: OBC.Components, container: HTMLElement, o
         await model.setVisible(undefined, false);
         await model.setVisible(visible, true);
         await paintAll(); // por si ocultar/mostrar limpia los colores
+        return { visible: visible.length, total: allIds.length };
       });
     },
 
@@ -192,7 +223,9 @@ async function buildEngine(components: OBC.Components, container: HTMLElement, o
       for (let step = 0; step < PULSE_STEPS && token === pulseToken && !disposed; step += 1) {
         await enqueue(() => {
           if (token !== pulseToken) return Promise.resolve();
-          return highlight(step % 2 === 0 ? 'PULSE' : current(), new Set([id])).then(() => fragments.core.update(true));
+          return highlight(step % 2 === 0 ? 'PULSE' : current(), new Set([id])).then(() =>
+            fragments.core.update(true),
+          );
         });
         await sleep(PULSE_INTERVAL_MS);
       }

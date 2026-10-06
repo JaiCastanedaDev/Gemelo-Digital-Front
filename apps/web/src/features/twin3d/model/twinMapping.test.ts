@@ -63,6 +63,15 @@ describe('locateSensors', () => {
     expect(result.located.map((l) => l.sensorId)).toEqual(['a']);
     expect(result.unlocated.find((u) => u.sensorId === 'b')?.reason).toBe('sin-elemento');
   });
+  it('una entrada con ifc_global_id nulo es "sin-elemento-asignado", no "sin-mapa"', () => {
+    const withNull = parseTwinMapping({
+      model_version: 'sample-1',
+      mappings: [{ sensor_id: 'c', ifc_global_id: null, ifc_space: 'Cubierta', zone: 'Cubierta' }],
+    });
+    const result = locateSensors({ mapping: withNull, modelVersion: 'sample-1', sensors });
+    expect(result.unlocated.find((u) => u.sensorId === 'c')?.reason).toBe('sin-elemento-asignado');
+    expect(result.unlocated.find((u) => u.sensorId === 'a')?.reason).toBe('sin-mapa');
+  });
   it('ordena los no ubicados por nombre y ignora entradas del mapa sin sensor', () => {
     const extra = parseTwinMapping({
       model_version: 'sample-1',

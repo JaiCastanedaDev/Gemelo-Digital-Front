@@ -31,4 +31,17 @@ describe('TwinSensorList', () => {
     await userEvent.keyboard('{Enter}');
     expect(onSelect).toHaveBeenCalledWith('b');
   });
+  it('sin elementos explica por qué: filtro de categoría o nada ubicado, y no deja una lista vacía', () => {
+    const { rerender } = render(<TwinSensorList items={[]} filtered selectedId={null} now={new Date()} onSelect={() => {}} />);
+    expect(screen.getByText('Sin sensores en esta categoría.')).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    rerender(<TwinSensorList items={[]} selectedId={null} now={new Date()} onSelect={() => {}} />);
+    expect(screen.getByText('Ningún sensor tiene ubicación en el modelo.')).toBeInTheDocument();
+  });
+  it('la lista se nombra con el h2 (aria-labelledby), sin aria-label duplicado', () => {
+    render(<TwinSensorList items={items} selectedId={null} now={new Date()} onSelect={() => {}} />);
+    const list = screen.getByRole('list', { name: 'Sensores en el modelo' });
+    expect(list).not.toHaveAttribute('aria-label');
+    expect(list).toHaveAttribute('aria-labelledby', screen.getByRole('heading', { name: 'Sensores en el modelo' }).id);
+  });
 });

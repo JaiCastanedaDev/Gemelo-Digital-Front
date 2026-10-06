@@ -32,7 +32,7 @@ export interface LocatedSensor {
   sensorId: string;
   guid: string;
 }
-export type UnlocatedReason = 'sin-mapa' | 'sin-elemento' | 'version';
+export type UnlocatedReason = 'sin-mapa' | 'sin-elemento-asignado' | 'sin-elemento' | 'version';
 export interface UnlocatedSensor {
   sensorId: string;
   name: string;
@@ -58,7 +58,8 @@ export function locateSensors(input: {
     const base = { sensorId: sensor.sensor_id, name: sensor.name, zone: sensor.zone };
     const guid = guidBySensor.get(sensor.sensor_id) ?? null;
     if (versionMismatch) unlocated.push({ ...base, reason: 'version' });
-    else if (guid === null) unlocated.push({ ...base, reason: 'sin-mapa' });
+    else if (!guidBySensor.has(sensor.sensor_id)) unlocated.push({ ...base, reason: 'sin-mapa' });
+    else if (guid === null) unlocated.push({ ...base, reason: 'sin-elemento-asignado' });
     else if (foundGuids && !foundGuids.has(guid)) unlocated.push({ ...base, reason: 'sin-elemento' });
     else located.push({ sensorId: sensor.sensor_id, guid });
   }

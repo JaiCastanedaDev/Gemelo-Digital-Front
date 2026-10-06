@@ -3,6 +3,7 @@ import styles from './Twin3D.module.css';
 
 const REASON_TEXT: Record<UnlocatedReason, string> = {
   'sin-mapa': 'Sin entrada en el mapa',
+  'sin-elemento-asignado': 'Sin elemento asignado en el mapa',
   'sin-elemento': 'El elemento no existe en el modelo',
   version: 'El mapa es de otra versión del modelo',
 };

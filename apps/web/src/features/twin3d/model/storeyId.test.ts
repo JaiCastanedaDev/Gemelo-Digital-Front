@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { slugify, uniqueStoreyIds } from './storeyId';
+import { readTwinView, withTwinView } from './twinView';
 
 describe('slugify', () => {
   it('quita tildes, minúsculas y separa con guiones', () => {
@@ -22,5 +23,32 @@ describe('uniqueStoreyIds', () => {
   });
   it('un slug vacío usa piso-N y también se deduplica', () => {
     expect(uniqueStoreyIds(['---', '!!', 'Piso 2'])).toEqual(['piso-1', 'piso-2', 'piso-2-2']);
+  });
+});
+
+describe('uniqueStoreyIds — largo máximo', () => {
+  const roundTrip = (id: string) => readTwinView(withTwinView(new URLSearchParams(), { storeyId: id })).storeyId;
+  it('un nombre largo se recorta y viaja por la URL sin perderse', () => {
+    const [id] = uniqueStoreyIds(['Nivel de parqueaderos y cuartos técnicos de la torre norte']);
+    expect(id!.length).toBeLessThanOrEqual(24);
+    expect(id).not.toMatch(/-$/);
+    expect(roundTrip(id!)).toBe(id);
+  });
+  it('dos nombres largos que comparten los primeros 24 caracteres siguen siendo únicos y válidos', () => {
+    const ids = uniqueStoreyIds([
+      'Nivel de parqueaderos torre norte',
+      'Nivel de parqueaderos torre sur',
+      'Nivel de parqueaderos torre este',
+    ]);
+    expect(new Set(ids).size).toBe(3);
+    for (const id of ids) {
+      expect(id.length).toBeLessThanOrEqual(32);
+      expect(roundTrip(id)).toBe(id);
+    }
+  });
+  it('colisión natural: "Piso 1", "Piso 1" y "Piso 1 2" no repiten id', () => {
+    const ids = uniqueStoreyIds(['Piso 1', 'Piso 1', 'Piso 1 2']);
+    expect(new Set(ids).size).toBe(3);
+    expect(ids.slice(0, 2)).toEqual(['piso-1', 'piso-1-2']);
   });
 });

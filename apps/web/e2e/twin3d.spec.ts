@@ -38,6 +38,14 @@ test('aislar piso, filtrar por categoría y enfocar un sensor desde la URL', asy
   await page.getByRole('group', { name: 'Piso' }).getByRole('button', { name: 'Piso 1' }).click();
   await expect(page).toHaveURL(/piso=piso-1/);
   await expect(viewport).toHaveAttribute('data-storey', 'piso-1');
+  const count = async (name: string) => Number((await viewport.getAttribute(name)) ?? 'NaN');
+  await expect.poll(async () => (await count('data-visible-items')) < (await count('data-total-items'))).toBe(true);
+  expect(await count('data-visible-items')).toBeGreaterThan(0);
+
+  await page.getByRole('group', { name: 'Piso' }).getByRole('button', { name: 'Todos los pisos' }).click();
+  await expect(viewport).toHaveAttribute('data-storey', 'todos');
+  await expect.poll(async () => (await count('data-visible-items')) === (await count('data-total-items'))).toBe(true);
+  expect(await count('data-total-items')).toBeGreaterThan(0);
 
   await page.getByLabel('Categoría').selectOption('comfort');
   await expect(viewport).toHaveAttribute('data-hidden-sensors', '17');
@@ -94,7 +102,12 @@ test('sin WebGL: plan B con enlace a la tabla y sin descargar el modelo', async 
   const requests: string[] = [];
   page.on('request', (r) => requests.push(new URL(r.url()).pathname));
   await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
+    const original = HTMLCanvasElement.prototype.getContext;
+    const webgl = ['webgl', 'webgl2', 'experimental-webgl'];
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      if (webgl.includes(type)) return null;
+      return (original as (...args: unknown[]) => unknown).call(this, type, ...rest);
+    } as typeof original;
   });
   await login(page, ADMIN, PASSWORD, '/login?escenario=critico');
   await expectHome(page);

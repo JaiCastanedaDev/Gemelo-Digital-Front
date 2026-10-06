@@ -138,3 +138,20 @@ test('el residente no ve el 3D ni descarga el modelo', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Sin permiso' })).toBeVisible();
   expect(requests.filter(isHeavyTwinAsset)).toEqual([]);
 });
+
+// PENDIENTE (Plan 4): en Chromium headless (WebGL por software) el raycast de @thatopen/fragments no devuelve ningún sensor al hacer clic.
+// Observado: con la cámara centrada en el sensor (sin animación, prefers-reduced-motion) ninguna de ~120 posiciones (rejilla de 6 px alrededor
+// del centro) ni una rejilla de 50 px sobre todo el visor abrió el detalle; el fallo es determinista, no intermitente. Se deja marcada
+// como fixme en lugar de una prueba que falle o sea inestable. La selección por teclado/lista y por URL sí está cubierta arriba.
+test.fixme('un clic sobre un sensor en el modelo abre su detalle', async ({ page }) => {
+  await openTwin(page, '/gemelo?sensor=co2-gym');
+  const panel = page.getByRole('complementary', { name: 'Detalle del sensor' });
+  await expect(panel).toContainText('CO₂ Gimnasio');
+  await panel.getByRole('button', { name: 'Cerrar detalle del sensor' }).click();
+  await expect(panel).toHaveCount(0);
+  // La cámara quedó centrada en el sensor: un clic en el centro del visor lo vuelve a seleccionar.
+  const box = await page.locator('[data-twin-state]').boundingBox();
+  if (!box) throw new Error('sin visor');
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.getByRole('complementary', { name: 'Detalle del sensor' })).toContainText('CO₂ Gimnasio');
+});

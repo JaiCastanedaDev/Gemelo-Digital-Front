@@ -13,6 +13,8 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "lint": "eslint .",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "contract": "pnpm --filter @gd/web contract",
     "e2e": "pnpm --filter @gd/web e2e",
     "e2e:csp": "pnpm --filter @gd/web e2e:csp",
     "format": "prettier --write ."

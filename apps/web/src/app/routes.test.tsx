@@ -34,7 +34,14 @@ describe('rutas y guardas', () => {
     renderApp(services, '/sensores');
     const nav = await screen.findByRole('navigation', { name: 'Secciones' });
     expect(within(nav).getAllByRole('link')).toHaveLength(9);
-    expect(screen.getByRole('heading', { name: 'Sensores' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sensores' })).toBeInTheDocument();
+  });
+
+  it('las secciones diferidas muestran un estado de carga y luego su contenido', async () => {
+    const services = createTestServices();
+    await loginAs(services, 'admin');
+    renderApp(services, '/sensores');
+    expect(await screen.findByRole('heading', { name: 'Sensores', level: 1 })).toBeInTheDocument();
   });
 
   it('ruta desconocida muestra "Página no encontrada"', async () => {

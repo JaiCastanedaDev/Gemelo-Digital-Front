@@ -1,3 +1,4 @@
+import fragmentsWorkerUrl from '@thatopen/fragments/worker?url';
 import { createContext, useContext } from 'react';
 import type { TwinEngineFactory, TwinEngineOptions } from './engine/twinEngine';
 import { createStaticMappingSource, createStaticModelSource, type MappingSource, type ModelSource } from './model/twinSources';
@@ -19,7 +20,7 @@ function readBackground(): string {
 /** El motor real se importa de forma diferida: Three.js y web-ifc nunca entran al arranque. */
 export const defaultTwinEnvironment: TwinEnvironment = {
   engineFactory: async (container, options) => (await import('./engine/createTwinEngine')).createTwinEngine(container, options),
-  engineOptions: () => ({ workerUrl: '/3d/fragments-worker.mjs', wasmPath: '/3d/', background: readBackground() }),
+  engineOptions: () => ({ workerUrl: fragmentsWorkerUrl, wasmPath: __TWIN_WASM_PATH__, background: readBackground() }),
   modelSource: createStaticModelSource({ url: '/models/sample-1.ifc', version: 'sample-1' }),
   mappingSource: createStaticMappingSource({ url: '/models/twin-mapping.json' }),
   webglSupported: detectWebGL,

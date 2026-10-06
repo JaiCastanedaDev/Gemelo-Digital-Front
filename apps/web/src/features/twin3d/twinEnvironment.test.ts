@@ -12,4 +12,10 @@ describe('entorno por defecto del gemelo', () => {
     await defaultTwinEnvironment.modelSource.load();
     expect(fetchSpy.mock.calls[0]?.[0].endsWith(`${MODEL_VERSION}.ifc`)).toBe(true);
   });
+
+  it('el WASM sale de una ruta versionada y el worker de una URL del propio sitio', () => {
+    const options = defaultTwinEnvironment.engineOptions();
+    expect(options.wasmPath).toMatch(/^\/3d\/\d+\.\d+\.\d+\/$/);
+    expect(options.workerUrl).not.toMatch(/^https?:\/\/(?!localhost)/);
+  });
 });

@@ -7,8 +7,10 @@ import { AppProviders } from '../AppProviders';
 import { AppShell } from './AppShell';
 
 let shouldThrow = true;
+let chunkError = false;
 
 function Breakable() {
+  if (chunkError) throw new TypeError('Failed to fetch dynamically imported module: http://localhost/assets/SensorsPage-abc.js');
   if (shouldThrow) throw new Error('fallo de render en la sección');
   return <p>Sección recuperada</p>;
 }
@@ -35,6 +37,7 @@ describe('RouteErrorBoundary', () => {
 
   beforeEach(() => {
     shouldThrow = true;
+    chunkError = false;
     // React registra el error esperado por console.error; se silencia solo en estas pruebas.
     consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
@@ -58,6 +61,17 @@ describe('RouteErrorBoundary', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Sección recuperada')).toBeInTheDocument();
     expect(screen.queryByText('Algo salió mal en esta sección.')).not.toBeInTheDocument();
+  });
+
+  it('si falla la descarga de una sección ofrece recargar', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload });
+    chunkError = true;
+    await renderShell();
+    expect(await screen.findByText(/No se pudo cargar esta sección/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Recargar' }));
+    expect(reload).toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it('navegar a otra ruta limpia el error', async () => {

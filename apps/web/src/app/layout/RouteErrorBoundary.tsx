@@ -13,6 +13,13 @@ interface State {
   error: Error | null;
 }
 
+/** Un chunk que no se descarga (p. ej. tras publicar una versión nueva) no se arregla reintentando: hay que recargar. */
+export function isChunkLoadError(error: Error): boolean {
+  return /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/i.test(
+    error.message,
+  );
+}
+
 export class RouteErrorBoundary extends Component<Props, State> {
   override state: State = { error: null };
 
@@ -34,6 +41,18 @@ export class RouteErrorBoundary extends Component<Props, State> {
 
   override render(): ReactNode {
     if (!this.state.error) return this.props.children;
+    if (isChunkLoadError(this.state.error)) {
+      return (
+        <section className={styles.error} role="alert">
+          <h1 className={styles.title}>No se pudo cargar esta sección. Puede haber una versión nueva de la aplicación.</h1>
+          <div className={styles.actions}>
+            <Button variant="secondary" onClick={() => window.location.reload()}>
+              Recargar
+            </Button>
+          </div>
+        </section>
+      );
+    }
     return (
       <section className={styles.error} role="alert">
         <h1 className={styles.title}>Algo salió mal en esta sección.</h1>

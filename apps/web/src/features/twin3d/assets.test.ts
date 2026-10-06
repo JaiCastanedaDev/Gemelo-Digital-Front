@@ -15,13 +15,13 @@ describe('activos 3D locales', () => {
     expect(installed.version).toBe('0.0.77');
   });
 
-  it('el script copia el worker de fragments y el WASM de web-ifc a public/3d', () => {
+  it('el script copia el WASM de web-ifc a una carpeta con su versión', () => {
     execFileSync(process.execPath, [resolve(root, 'scripts/copy-3d-assets.mjs')], { cwd: root });
-    const worker = resolve(root, 'public/3d/fragments-worker.mjs');
-    const wasm = resolve(root, 'public/3d/web-ifc.wasm');
-    expect(existsSync(worker) && statSync(worker).size).toBeGreaterThan(10_000);
+    const wasm = resolve(root, 'public/3d/0.0.77/web-ifc.wasm');
     expect(existsSync(wasm) && statSync(wasm).size).toBeGreaterThan(100_000);
-    // Un WASM válido empieza por el número mágico \0asm.
-    expect([...read('public/3d/web-ifc.wasm').subarray(0, 4)]).toEqual([0x00, 0x61, 0x73, 0x6d]);
+    // Un WASM válido empieza por el número mágico (byte nulo + "asm").
+    expect([...read('public/3d/0.0.77/web-ifc.wasm').subarray(0, 4)]).toEqual([0x00, 0x61, 0x73, 0x6d]);
+    // El worker de fragments ya no se copia: se importa con hash desde el paquete.
+    expect(existsSync(resolve(root, 'public/3d/fragments-worker.mjs'))).toBe(false);
   });
 });

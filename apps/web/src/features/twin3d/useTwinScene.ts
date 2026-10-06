@@ -105,6 +105,7 @@ export function useTwinScene(containerRef: RefObject<HTMLDivElement | null>, ena
       controller.abort();
       engine?.dispose();
       engine = null;
+      setScene(LOADING); // nadie puede ver un motor ya liberado
     };
   }, [attempt, enabled, env, containerRef]);
 

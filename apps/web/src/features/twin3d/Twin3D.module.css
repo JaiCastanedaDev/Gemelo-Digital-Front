@@ -13,6 +13,7 @@
   background: var(--surface);
 }
 .viewport[hidden] { display: none; }
+.scene { position: absolute; inset: 0; }
 .canvasHost { position: absolute; inset: 0; }
 .overlay { position: absolute; inset: 0; display: grid; place-content: center; gap: var(--space-3); text-align: center; background: color-mix(in srgb, var(--surface) 85%, transparent); z-index: 1; }
 .progress { width: min(320px, 70vw); height: 12px; }

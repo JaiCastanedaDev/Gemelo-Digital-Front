@@ -1,7 +1,7 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestServices, loginAs, renderInApp } from '../../test/renderApp';
 import { TwinLoadError } from './model/twinErrors';
 import { createStaticMappingSource } from './model/twinSources';
@@ -46,6 +46,8 @@ async function renderTwin(env: TwinEnvironment, route = '/gemelo', who: 'admin' 
 }
 
 describe('Gemelo 3D — carga y fallbacks', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('carga el modelo, ubica los sensores y queda listo', async () => {
     const { env, engines } = twinEnv();
     await renderTwin(env);
@@ -74,7 +76,6 @@ describe('Gemelo 3D — carga y fallbacks', () => {
     await renderTwin(env);
     expect(await screen.findByText('Disponible en tablet o escritorio')).toBeInTheDocument();
     expect(modelLoad).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
   });
 
   it('si falla la descarga muestra el error y "Reintentar" vuelve a cargar', async () => {
@@ -125,7 +126,48 @@ describe('Gemelo 3D — carga y fallbacks', () => {
       '/gemelo',
     );
     await waitFor(() => expect(screen.getByRole('img', { name: /Modelo 3D/ })).toHaveAttribute('data-twin-state', 'ready'));
+    expect(engines.filter((e) => !e.disposed)).toHaveLength(1);
     unmount();
     await waitFor(() => expect(engines.every((e) => e.disposed)).toBe(true));
+    expect(engines.length).toBeGreaterThan(0);
+    expect(engines.filter((e) => !e.disposed)).toHaveLength(0);
+  });
+
+  it('el aviso de carga es hermano (no hijo) del role="img" para que se anuncie', async () => {
+    let release: (bytes: Uint8Array) => void = () => {};
+    const { env } = twinEnv({
+      modelSource: { version: 'sample-1', load: () => new Promise<Uint8Array>((resolve) => { release = resolve; }) },
+    });
+    await renderTwin(env);
+    const viewport = await screen.findByRole('img', { name: /Modelo 3D de las zonas comunes/ });
+    const status = screen.getByRole('status');
+    expect(viewport).toHaveAttribute('data-twin-state', 'loading');
+    expect(viewport).not.toContainElement(status);
+    release(new Uint8Array([1]));
+    await waitFor(() => expect(viewport).toHaveAttribute('data-twin-state', 'ready'));
+  });
+
+  it('al ensanchar la pantalla otra vez se crea un motor nuevo y el anterior queda liberado', async () => {
+    let wide = true;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() { return wide; },
+      media: query,
+      addEventListener: (_: string, l: () => void) => listeners.add(l),
+      removeEventListener: (_: string, l: () => void) => listeners.delete(l),
+    }));
+    const { env, engines } = twinEnv();
+    await renderTwin(env);
+    await waitFor(() => expect(screen.getByRole('img', { name: /Modelo 3D/ })).toHaveAttribute('data-twin-state', 'ready'));
+    wide = false;
+    act(() => listeners.forEach((l) => l()));
+    expect(await screen.findByText('Disponible en tablet o escritorio')).toBeInTheDocument();
+    expect(engines[0]?.disposed).toBe(true);
+    wide = true;
+    act(() => listeners.forEach((l) => l()));
+    await waitFor(() => expect(screen.getByRole('img', { name: /Modelo 3D/ })).toHaveAttribute('data-twin-state', 'ready'));
+    expect(engines).toHaveLength(2);
+    expect(engines[0]?.disposed).toBe(true);
+    expect(engines[1]?.disposed).toBe(false);
   });
 });

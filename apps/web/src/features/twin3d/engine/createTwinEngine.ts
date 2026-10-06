@@ -2,9 +2,9 @@ import * as OBC from '@thatopen/components';
 import * as FRAGS from '@thatopen/fragments';
 import * as THREE from 'three';
 import { TWIN_STYLE, type TwinStyleKey } from '../model/statusStyle';
-import { slugify } from '../model/storeyId';
+import { uniqueStoreyIds } from '../model/storeyId';
 import { computeVisibleIds } from '../model/visibility';
-import type { TwinEngine, TwinEngineFactory, TwinModelInfo } from './twinEngine';
+import type { TwinEngine, TwinEngineFactory, TwinEngineOptions, TwinModelInfo } from './twinEngine';
 
 const PULSE_COLOR = '#ffffff';
 const PULSE_STEPS = 6;
@@ -29,8 +29,7 @@ function attributeText(item: FRAGS.ItemData | undefined, key: string): string | 
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export const createTwinEngine: TwinEngineFactory = async (container, options) => {
-  const components = new OBC.Components();
+async function buildEngine(components: OBC.Components, container: HTMLElement, options: TwinEngineOptions): Promise<TwinEngine> {
   const worlds = components.get(OBC.Worlds);
   const world = worlds.create<OBC.SimpleScene, OBC.SimpleCamera, OBC.SimpleRenderer>();
   world.scene = new OBC.SimpleScene(components);
@@ -116,11 +115,12 @@ export const createTwinEngine: TwinEngineFactory = async (container, options) =>
       const categories = await loaded.getItemsOfCategories([/IFCBUILDINGSTOREY/]);
       const storeyIds = categories['IFCBUILDINGSTOREY'] ?? [];
       const data = await loaded.getItemsData(storeyIds, { attributesDefault: true });
+      const names = storeyIds.map((_, index) => attributeText(data[index], 'Name') ?? `Piso ${index + 1}`);
+      const ids = uniqueStoreyIds(names);
       const storeys: TwinModelInfo['storeys'] = [];
       for (const [index, localId] of storeyIds.entries()) {
-        const name = attributeText(data[index], 'Name') ?? `Piso ${index + 1}`;
-        const id = slugify(name) || `piso-${index + 1}`;
-        storeys.push({ id, name });
+        const id = ids[index] ?? `piso-${index + 1}`;
+        storeys.push({ id, name: names[index] ?? id });
         storeyChildren.set(id, new Set(await loaded.getItemsChildren([localId])));
       }
 
@@ -219,4 +219,16 @@ export const createTwinEngine: TwinEngineFactory = async (container, options) =>
     },
   };
   return engine;
+}
+
+export const createTwinEngine: TwinEngineFactory = async (container, options) => {
+  const components = new OBC.Components();
+  try {
+    return await buildEngine(components, container, options);
+  } catch (error) {
+    // si la inicialización falla a medias no queda nada vivo (renderer, worker, contexto WebGL)
+    components.dispose();
+    container.replaceChildren();
+    throw error;
+  }
 };

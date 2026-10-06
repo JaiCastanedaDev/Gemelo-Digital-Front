@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { ADMIN, PASSWORD, expectHome, login, waitForAppData } from './helpers';
 
-test('el visor 3D carga el modelo de ejemplo y ubica los 22 sensores', async ({ page }) => {
+test('el visor 3D carga el modelo de ejemplo y queda listo sin salir de localhost', async ({ page }) => {
   const external: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());

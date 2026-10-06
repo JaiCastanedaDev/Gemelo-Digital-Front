@@ -22,18 +22,20 @@ export function TwinViewport({
 }) {
   const dataAttributes = Object.fromEntries(Object.entries(extraData ?? {}).map(([key, value]) => [`data-${key}`, value]));
   return (
-    <div
-      className={styles.viewport}
-      hidden={hidden}
-      role="img"
-      aria-label="Modelo 3D de las zonas comunes. Arrastra para girar y usa la rueda para acercar; la lista de sensores es el equivalente por teclado."
-      aria-busy={scene.phase === 'loading'}
-      data-twin-state={scene.phase}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      {...dataAttributes}
-    >
-      <div ref={containerRef} className={styles.canvasHost} />
+    <div className={styles.viewport} hidden={hidden}>
+      <div
+        className={styles.scene}
+        role="img"
+        aria-label="Modelo 3D de las zonas comunes. Arrastra para girar y usa la rueda para acercar; la lista de sensores es el equivalente por teclado."
+        aria-busy={scene.phase === 'loading'}
+        data-twin-state={scene.phase}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        {...dataAttributes}
+      >
+        <div ref={containerRef} className={styles.canvasHost} />
+      </div>
+      {/* hermano del role="img": los hijos de img son presentacionales y no se anunciarían */}
       {scene.phase === 'loading' && (
         <div className={styles.overlay} role="status">
           <p>{STEP_LABEL[scene.step]}…</p>

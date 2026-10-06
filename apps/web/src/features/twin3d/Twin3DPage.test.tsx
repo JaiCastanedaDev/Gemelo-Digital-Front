@@ -362,3 +362,57 @@ describe('Gemelo 3D — interacciones', () => {
     await waitFor(() => expect(engines[0]?.last<Vis>('setVisibility')?.storeyId).toBe('piso-1'));
   });
 });
+
+describe('Gemelo 3D — equivalente accesible y robustez', () => {
+  it('la lista de sensores es el equivalente por teclado: abre el detalle y respeta la categoría', async () => {
+    resetDb('critico');
+    const { env } = fullEnv();
+    await renderTwin(env);
+    const list = await screen.findByRole('list', { name: 'Sensores en el modelo' });
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(22));
+    await userEvent.click(within(list).getByRole('button', { name: /Acelerómetro Sótano Torre 1/ }));
+    expect(await screen.findByRole('complementary', { name: 'Detalle del sensor' })).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Categoría' }), 'comfort');
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(5));
+  });
+
+  it('lista los sensores sin ubicación con su motivo', async () => {
+    const partial = parseTwinMapping({
+      model_version: 'sample-1',
+      mappings: mapping.mappings.filter((m) => m.sensor_id !== 'water-main'),
+    });
+    const { env } = twinEnv({ mappingSource: { load: async () => partial } });
+    await renderTwin(env);
+    await userEvent.click(await screen.findByText('Sin ubicación en el modelo (1)'));
+    expect(screen.getByRole('button', { name: /Medidor acueducto principal/ })).toBeInTheDocument();
+    expect(screen.getByText('Sin entrada en el mapa')).toBeInTheDocument();
+  });
+
+  it('un GlobalId que no existe en el modelo cae en "Sin ubicación" con el motivo correcto', async () => {
+    const { env } = fullEnv({ foundGuids: new Set([guidOf('co2-gym')]) });
+    await renderTwin(env);
+    const summary = await screen.findByText('Sin ubicación en el modelo (21)');
+    await userEvent.click(summary);
+    expect(screen.getAllByText('El elemento no existe en el modelo').length).toBeGreaterThan(0);
+  });
+
+  it('un mapa de otra versión del modelo avisa y no ubica ninguno', async () => {
+    const other = parseTwinMapping({ ...mapping, model_version: 'sample-9' });
+    const { env, engines } = twinEnv({ mappingSource: { load: async () => other } });
+    await renderTwin(env);
+    expect(await screen.findByText('El mapa de sensores no corresponde a esta versión del modelo 3D.')).toBeInTheDocument();
+    await waitFor(() => expect(engines[0]?.calls.some((c) => c.method === 'load')).toBe(true));
+    expect(screen.getByRole('img', { name: /Modelo 3D/ })).toHaveAttribute('data-located-sensors', '0');
+  });
+
+  it('si se pierde el contexto WebGL aparece el error con "Reintentar" y el visor se reconstruye', async () => {
+    const { env, engines } = fullEnv();
+    await renderTwin(env);
+    await waitFor(() => expect(screen.getByRole('img', { name: /Modelo 3D/ })).toHaveAttribute('data-twin-state', 'ready'));
+    act(() => engines[0]?.loseContext());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Se perdió el contexto gráfico del visor 3D.');
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(engines).toHaveLength(2));
+    expect(engines[0]?.disposed).toBe(true);
+  });
+});

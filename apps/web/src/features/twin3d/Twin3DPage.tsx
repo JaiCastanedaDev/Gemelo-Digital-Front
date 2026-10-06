@@ -8,7 +8,9 @@ import { locateSensors, type SensorRef } from './model/twinMapping';
 import { styleKeyFor, type TwinStyleKey } from './model/statusStyle';
 import { TwinFallback } from './TwinFallback';
 import { TwinLegend } from './TwinLegend';
+import { TwinSensorList, type TwinSensorItem } from './TwinSensorList';
 import { TwinToolbar } from './TwinToolbar';
+import { UnlocatedSensors } from './UnlocatedSensors';
 import { readTwinView, withTwinView, type TwinCategory } from './model/twinView';
 import { TwinViewport } from './TwinViewport';
 import { useMediaQuery } from './useMediaQuery';
@@ -31,7 +33,7 @@ export default function Twin3DPage() {
   const selection = useSensorSelection();
   const sensorId = selection.view.sensorId;
 
-  const { sensors, alertsState, statuses, retryAlerts } = useSensorStatuses();
+  const { sensors, alertsState, statuses, now, retryAlerts } = useSensorStatuses();
   const sensorRefs = useMemo<SensorRef[]>(
     () =>
       (sensors.data?.data ?? []).map((s) => ({
@@ -110,6 +112,23 @@ export default function Twin3DPage() {
     },
     [readyEngine, location, selection],
   );
+
+  const listItems = useMemo<TwinSensorItem[]>(() => {
+    const byId = new Map((sensors.data?.data ?? []).map((s) => [s.sensor_id, s] as const));
+    return (location?.located ?? []).flatMap((l) => {
+      const sensor = byId.get(l.sensorId);
+      if (!sensor || (category && sensor.category !== category)) return [];
+      return [
+        {
+          sensorId: sensor.sensor_id,
+          name: sensor.name,
+          zone: sensor.zone,
+          lastSeenAt: sensor.last_seen_at,
+          status: statuses.get(sensor.sensor_id),
+        },
+      ];
+    });
+  }, [location, sensors.data, category, statuses]);
 
   const entries = useMemo(
     () =>
@@ -200,6 +219,21 @@ export default function Twin3DPage() {
               <>
                 <TwinLegend showUnknown={alertsState !== 'ready'} />
                 <AlertsNotice state={alertsState} onRetry={retryAlerts} />
+              </>
+            )}
+            {location && (
+              <>
+                <TwinSensorList
+                  items={listItems}
+                  selectedId={sensorId ?? null}
+                  now={now}
+                  onSelect={selection.select}
+                />
+                <UnlocatedSensors
+                  items={location.unlocated}
+                  versionMismatch={location.versionMismatch}
+                  onSelect={selection.select}
+                />
               </>
             )}
           </div>

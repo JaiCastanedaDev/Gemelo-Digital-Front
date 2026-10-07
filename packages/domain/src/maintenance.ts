@@ -71,8 +71,8 @@ export function validateDescription(text: string): DescriptionIssue | null {
   return null;
 }
 
-/** Caracteres invisibles que no aportan texto: guion blando, espacios de ancho cero, marcas direccionales y de aislamiento (bidi). */
-const INVISIBLE = /[­​-‏‪-‮⁠-⁤⁦-⁯﻿]/gu;
+/** Caracteres de formato invisibles (categoría Unicode Cf): guion blando, anchura cero, marcas direccionales y de aislamiento bidi, BOM. */
+const INVISIBLE = /\p{Cf}/gu;
 
 /**
  * Texto que llega por URL (`?descripcion=`): sin caracteres de control (C0 y C1) ni invisibles/bidi, recortado y

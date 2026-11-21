@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gemelo Digital 3D · Prototipo</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f3;--card:#fff;--ink:#15282d;--mut:#5d7176;--line:#d9e2e4;--ok:#1f9d63;--warn:#e0931a;--bad:#d64545;--info:#3b82c4;--acc:#0e6b73;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1c20;--card:#182a2f;--ink:#e6eff1;--mut:#8fa6ab;--line:#26393e;--acc:#4fc3cc}}
+:root[data-theme="dark"]{--bg:#0f1c20;--card:#182a2f;--ink:#e6eff1;--mut:#8fa6ab;--line:#26393e;--acc:#4fc3cc}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif;line-height:1.45}
+.wrap{max-width:1080px;margin:0 auto;padding:16px}
+.app.phone{max-width:400px;border:9px solid var(--ink);border-radius:38px;padding:12px;margin-top:8px}
+.top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px}
+h1{font-size:19px;margin:0;font-weight:800}h1 small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+h2{font-size:15px;margin:0 0 10px;font-weight:800}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;overflow-x:auto}
+.seg button{border:0;background:none;color:var(--mut);font:600 13px Manrope,sans-serif;padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.towers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tw{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;text-align:left;cursor:pointer;font-family:inherit;color:var(--ink)}
+.tw[aria-pressed=true]{border-color:var(--acc)}
+.tw b{display:block;font-size:14px}.tw span{font-size:12px;color:var(--mut)}
+.tw i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.grid{display:grid;grid-template-columns:1fr 1.2fr;gap:14px}
+.phone .grid{grid-template-columns:1fr}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.score{display:flex;align-items:center;gap:14px}.ring{width:104px;height:104px;flex:none}
+.big{font-size:38px;font-weight:800;line-height:1}
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;color:#fff}
+.ok{background:var(--ok)}.warn{background:var(--warn)}.bad{background:var(--bad)}.info{background:var(--info)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:9px}.kpi b{font-size:18px;display:block}.kpi span{font-size:12px;color:var(--mut)}.kpi i{font-style:normal;font-size:11px;font-weight:800}
+#bld{width:100%;height:auto;display:block}#bld .fl{cursor:pointer}#bld .fl:hover{filter:brightness(1.12)}#bld .fl:focus-visible{outline:none;stroke:var(--ink);stroke-width:3}
+.detail{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px;min-height:60px}
+.al{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.al:first-child{border-top:0}
+.al.done{opacity:.55}.dot{width:12px;height:12px;border-radius:50%;margin-top:5px;flex:none}.al small{color:var(--mut);display:block}
+.btn{border:1px solid var(--acc);color:var(--acc);background:none;border-radius:8px;font:600 13px Manrope,sans-serif;padding:6px 12px;cursor:pointer;margin-top:6px}
+.btn.f{background:var(--bad);border-color:var(--bad);color:#fff}
+.push{display:flex;gap:10px;align-items:flex-start;background:var(--ink);color:var(--bg);border-radius:14px;padding:11px 14px;margin-bottom:12px;font-size:13px;animation:sl .5s}
+.push b{display:block}@keyframes sl{from{transform:translateY(-14px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.push,.live:before{animation:none}}
+.tl{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.tl:first-of-type{border-top:0}.tl time{color:var(--mut);width:58px;flex:none;font-size:13px}.tl small{color:var(--mut)}
+.leg{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}.leg div{display:flex;gap:8px;align-items:flex-start}.leg small{color:var(--mut);display:block}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}.live:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);animation:p 2s infinite}@keyframes p{50%{opacity:.3}}
+.ins{font-size:14px;margin-top:10px;padding:10px 12px;background:var(--bg);border-radius:10px}
+.note{font-size:12px;color:var(--mut);margin-top:12px;text-align:center}
+[hidden]{display:none!important}
+</style></head><body>
+<div class="wrap"><div class="app" id="app">
+<div class="top">
+ <h1>Conjunto Los Cerezos <small>3 torres · datos simulados</small></h1>
+ <div class="row"><span class="live">En vivo</span>
+  <div class="seg" role="group" aria-label="Rol"><button data-r="admin" aria-pressed="true">Administrador</button><button data-r="res" aria-pressed="false">Residente</button></div>
+  <div class="seg"><button id="ph" aria-pressed="false">Vista celular</button></div></div>
+</div>
+<div id="push"></div>
+<div class="towers" id="towers"></div>
+<div class="seg" id="tabs" style="margin-bottom:12px;display:inline-flex"></div>
+<div id="view"></div>
+<p class="note">Prototipo ilustrativo de Studio Amero. Ningún sensor se instala en apartamentos. Sin cámaras ni micrófonos.</p>
+</div></div>
+<script>
+var C={ok:'#1f9d63',warn:'#e0931a',bad:'#d64545',info:'#3b82c4'},N={ok:'Óptimo',warn:'Advertencia',bad:'Crítico',info:'Informativo'};
+var ACT={ok:'Sin acción requerida.',warn:'Revisión técnica en 48–72 h.',bad:'Intervención inmediata.'};
+var FL=['Sótano','Piso 1','Piso 2','Piso 3','Piso 4','Piso 5','Cubierta'];
+var T=[
+{n:'Torre A',k:{e:412,w:38,wn:'Normal',ws:'ok',co:690,inc:4},E:[58,61,57,60,59,52,48],W:[5.4,5.6,5.3,5.5,5.4,5.2,5.1],
+ al:[{s:'warn',f:4,t:'Fisura creciendo en muro oriental',m:'Avance de 0,2 mm en 30 días. Inspección técnica sugerida.',h:'hace 2 h'},{s:'info',f:null,t:'Reporte mensual disponible',m:'Consumos y calidad del aire de septiembre.',h:'ayer'}],
+ log:[['28 ago','Sellado de fisura piso 4','Obras SAS · monitoreo activo'],['03 ago','Mantenimiento de ventilación','Ing. Torres · informe PDF']]},
+{n:'Torre B',k:{e:455,w:52,wn:'+14% anómalo',ws:'warn',co:720,inc:3},E:[64,66,65,67,66,60,57],W:[6.2,6.4,6.3,7.1,7.9,8.2,8.6],
+ al:[{s:'warn',f:3,t:'Consumo de agua +14% en zonas comunes',m:'Posible fuga en la línea del piso 3. Subió durante 4 días seguidos.',h:'hace 12 min'},{s:'info',f:null,t:'Calibración de sensores completada',m:'Sin novedades.',h:'hace 3 días'}],
+ log:[['12 sep','Revisión de bomba de agua','J. Ramírez · 3 fotos adjuntas'],['15 ago','Pintura de fachada norte','Obras SAS · evidencias']]},
+{n:'Torre C',k:{e:390,w:61,wn:'Fuga mayor',ws:'bad',co:810,inc:5},E:[55,56,54,57,55,50,47],W:[5.0,5.2,5.1,5.3,9.8,12.4,13.6],
+ al:[{s:'bad',f:0,t:'Fuga mayor en cuarto de bombas',m:'Caudal 3× sobre lo normal en el sótano. Intervención inmediata.',h:'hace 4 min'},{s:'warn',f:6,t:'Humedad alta en cubierta (78%)',m:'Revisar impermeabilización en 48–72 h.',h:'hace 5 h'}],
+ log:[['20 sep','Limpieza de canales de cubierta','Aseo Total · fotos']]}
+];
+var cur=1,tab='res',met='e',role='admin',phone=false;
+var $=function(i){return document.getElementById(i)};
+function fs(t,i){var s='ok';t.al.forEach(function(a){if(!a.done&&a.f===i&&a.s!=='info'&&(a.s==='bad'||s==='ok'))s=a.s});return s}
+function st(t){var w=0,b=0;t.al.forEach(function(a){if(!a.done){if(a.s==='warn')w++;if(a.s==='bad')b++}});return{w:w,b:b,sc:100-w*9-b*28,lv:b?'bad':w?'warn':'ok'}}
+function shade(h,f){var n=parseInt(h.slice(1),16);return 'rgb('+[n>>16,(n>>8)&255,n&255].map(function(x){return Math.round(Math.min(255,x*f))}).join()+')'}
+function esc(s){return s}
+function bld(t){
+ var W=150,H=32,dx=64,dy=32,x0=60,yb=262,o='<ellipse cx="200" cy="300" rx="160" ry="15" fill="var(--line)" opacity=".6"/>';
+ for(var i=6;i>=0;i--){var s=fs(t,i),c=C[s],y=yb-i*(H+2);
+  o+='<g class="fl" tabindex="0" role="button" data-i="'+i+'" aria-label="'+FL[i]+': '+N[s]+'">'+
+  '<polygon points="'+[x0,y,x0+W,y,x0+W,y+H,x0,y+H]+'" fill="'+shade(c,.9)+'"/>'+
+  '<polygon points="'+[x0+W,y,x0+W+dx,y-dy,x0+W+dx,y-dy+H,x0+W,y+H]+'" fill="'+shade(c,.66)+'"/>'+
+  '<polygon points="'+[x0,y,x0+dx,y-dy,x0+W+dx,y-dy,x0+W,y]+'" fill="'+shade(c,1.15)+'"/>';
+  for(var w=0;w<4;w++)o+='<rect x="'+(x0+12+w*34)+'" y="'+(y+8)+'" width="20" height="14" rx="2" fill="rgba(255,255,255,.55)"/>';
+  o+='<text x="'+(x0+W+dx+8)+'" y="'+(y+H/2-dy+4)+'" font-size="12" fill="var(--mut)" font-family="Manrope,sans-serif">'+FL[i]+'</text></g>';}
+ return '<svg id="bld" viewBox="0 0 400 315" role="group" aria-label="'+t.n+' por pisos">'+o+'</svg>';
+}
+function detail(t,i){var s=fs(t,i),m=t.al.filter(function(a){return !a.done&&a.f===i&&a.s!=='info'}).map(function(a){return a.t+'. '+a.m}).join(' ')||'Sensores dentro de parámetros normales.';
+ $('detail').innerHTML='<b>'+t.n+' · '+FL[i]+'</b> <span class="pill '+s+'">'+N[s]+'</span><br>'+m+' '+ACT[s];}
+function alerts(t,full){
+ var h=t.al.map(function(a,j){return '<div class="al'+(a.done?' done':'')+'"><span class="dot" style="background:'+C[a.s]+'"></span><div><b>'+a.t+'</b>'+(a.done?' <small>Atendida</small>':'')+'<small>'+a.m+' · '+a.h+'</small>'+
+  (role==='admin'&&!a.done&&a.s!=='info'?'<button class="btn'+(a.s==='bad'?' f':'')+'" data-d="'+j+'">'+(a.s==='bad'?'Atender ahora':'Marcar atendida')+'</button>':'')+'</div></div>'}).join('');
+ if(!full)return h;
+ return h;
+}
+function chart(t){
+ var d=met==='e'?t.E:t.W,u=met==='e'?'kWh/h':'m³/día',mx=Math.max.apply(null,d)*1.15,days=['L','M','X','J','V','S','D'],o='';
+ var avg=d.slice(0,4).reduce(function(a,b){return a+b},0)/4;
+ d.forEach(function(v,i){var h=v/mx*120,an=met==='w'&&v>avg*1.3,x=24+i*54;
+  o+='<rect x="'+x+'" y="'+(140-h)+'" width="34" height="'+h+'" rx="5" fill="'+(an?(v>avg*2?C.bad:C.warn):'var(--acc)')+'"/><text x="'+(x+17)+'" y="'+(134-h)+'" font-size="11" text-anchor="middle" fill="var(--ink)" font-family="Manrope,sans-serif">'+v+'</text><text x="'+(x+17)+'" y="157" font-size="12" text-anchor="middle" fill="var(--mut)" font-family="Manrope,sans-serif">'+days[i]+'</text>';});
+ o+='<line x1="16" x2="404" y1="'+(140-avg/mx*120)+'" y2="'+(140-avg/mx*120)+'" stroke="var(--mut)" stroke-dasharray="4 4"/>';
+ var last=d[6],pct=Math.round((last/avg-1)*100),ins=met==='w'&&pct>25?'El consumo de agua de '+t.n+' está '+pct+'% sobre su promedio habitual. El sistema lo marca como posible fuga.':'El consumo de '+t.n+' está dentro de lo esperado ('+(pct>0?'+':'')+pct+'% vs. promedio de la semana).';
+ return '<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Consumo de zonas comunes · '+t.n+'</h2><div class="seg"><button data-m="e" aria-pressed="'+(met==='e')+'">Energía</button><button data-m="w" aria-pressed="'+(met==='w')+'">Agua</button></div></div><div style="color:var(--mut);font-size:12px">Últimos 7 días · '+u+' · línea punteada = promedio</div><svg viewBox="0 0 420 165" style="width:100%;height:auto" role="img" aria-label="Gráfico de consumo">'+o+'</svg><div class="ins">'+ins+'</div></div>';
+}
+function render(){
+ var t=T[cur],s=st(t);
+ $('app').className='app'+(phone?' phone':'');
+ $('towers').innerHTML=T.map(function(x,i){var q=st(x);return '<button class="tw" data-t="'+i+'" aria-pressed="'+(i===cur)+'"><b>'+x.n+'</b><span><i style="background:'+C[q.lv]+'"></i>'+q.sc+' · '+N[q.lv]+'</span></button>'}).join('');
+ var tabs=[['res','Resumen'],['3d','Gemelo 3D'],['con','Consumos'],['al','Alertas']];if(role==='admin')tabs.push(['mnt','Mantenimiento']);if(!tabs.some(function(x){return x[0]===tab}))tab='res';
+ $('tabs').innerHTML=tabs.map(function(x){return '<button data-tab="'+x[0]+'" aria-pressed="'+(tab===x[0])+'">'+x[1]+'</button>'}).join('');
+ var bad=null,bt;T.forEach(function(x){x.al.forEach(function(a){if(a.s==='bad'&&!a.done&&!bad){bad=a;bt=x}})});
+ $('push').innerHTML=bad?'<div class="push" role="alert"><span class="dot" style="background:'+C.bad+'"></span><div><b>Notificación push · '+bt.n+' · Crítico</b>'+bad.t+'. '+bad.m+'</div></div>':'';
+ var k=t.k,kp='<div class="kpis"><div class="kpi"><span>Energía zonas comunes</span><b>'+k.e+' kWh</b><i style="color:var(--ok)">Estable</i></div><div class="kpi"><span>Agua zonas comunes</span><b>'+k.w+' m³</b><i style="color:'+C[k.ws]+'">'+k.wn+'</i></div><div class="kpi"><span>CO₂ sótano</span><b>'+k.co+' ppm</b><i style="color:'+(k.co>800?C.warn:C.ok)+'">'+(k.co>800?'Elevado':'Normal')+'</i></div><div class="kpi"><span>Inclinación</span><b>0,0'+k.inc+'°</b><i style="color:var(--ok)">Estable</i></div></div>';
+ var sc='<section class="card"><h2>Estado general · '+t.n+'</h2><div class="score"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="60" cy="60" r="50" fill="none" stroke="'+C[s.lv]+'" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="'+(314*(1-s.sc/100))+'" transform="rotate(-90 60 60)"/></svg><div><div class="big">'+s.sc+'</div><div style="color:var(--mut);font-size:13px;margin:4px 0 8px">Índice de salud de 0 a 100</div><span class="pill '+s.lv+'">'+N[s.lv]+'</span></div></div>'+kp+'</section>';
+ var b3='<section class="card"><h2>Gemelo 3D navegable · '+t.n+'</h2>'+bld(t)+'<div class="detail" id="detail">Toque un piso para ver su estado. El color indica el nivel de alerta.</div></section>';
+ var al='<section class="card"><h2>Alertas en tiempo real</h2>'+alerts(t)+'</section>';
+ var v='';
+ if(tab==='res')v='<div class="grid"><div class="stack">'+sc+al+'</div>'+b3+'</div>';
+ if(tab==='3d')v=b3;
+ if(tab==='con')v=chart(t);
+ if(tab==='al')v='<div class="stack">'+al+'<section class="card"><h2>Niveles de alerta</h2><div class="leg"><div><span class="dot" style="background:'+C.bad+'"></span><span><b>Crítico</b><small>Intervención inmediata</small></span></div><div><span class="dot" style="background:'+C.warn+'"></span><span><b>Advertencia</b><small>Revisión en 48–72 h</small></span></div><div><span class="dot" style="background:'+C.info+'"></span><span><b>Informativo</b><small>Programar revisión</small></span></div><div><span class="dot" style="background:'+C.ok+'"></span><span><b>Normal</b><small>Todo en orden</small></span></div></div></section></div>';
+ if(tab==='mnt')v='<section class="card"><h2>Historial de mantenimiento · '+t.n+'</h2>'+t.log.map(function(l){return '<div class="tl"><time>'+l[0]+'</time><div><b>'+l[1]+'</b><br><small>'+l[2]+'</small></div></div>'}).join('')+'<div class="row" style="margin-top:8px"><button class="btn">Descargar reporte mensual</button><button class="btn">Nueva tarea</button></div></section>';
+ $('view').innerHTML=v;
+}
+document.addEventListener('click',function(e){var b=e.target.closest('button,.fl');if(!b)return;var d=b.dataset;
+ if(d.t!==undefined){cur=+d.t;render()}
+ else if(d.tab){tab=d.tab;render()}
+ else if(d.m){met=d.m;render()}
+ else if(d.r){role=d.r;document.querySelectorAll('[data-r]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});render()}
+ else if(b.id==='ph'){phone=!phone;b.setAttribute('aria-pressed',phone);render()}
+ else if(d.d!==undefined){var a=T[cur].al[+d.d];a.done=true;T[cur].log.unshift(['Hoy',a.t+' (atendida)','Administración · registro automático']);render()}
+ else if(d.i!==undefined)detail(T[cur],+d.i)});
+document.addEventListener('keydown',function(e){var f=e.target.closest&&e.target.closest('.fl');if(f&&(e.key==='Enter'||e.key===' ')){e.preventDefault();detail(T[cur],+f.dataset.i)}});
+render();
+</script></body></html>

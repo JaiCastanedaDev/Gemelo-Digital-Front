@@ -32,6 +32,8 @@ describe('HomePage', () => {
       'href',
       expect.stringMatching(/^\/alertas\?alerta=alrt-\d{8}-00004$/),
     );
+    const icon = banner.querySelector('[data-severity]');
+    expect(icon).toHaveAttribute('data-severity', 'CRITICAL');
     const region = await scoreRegion();
     expect(await region.findByText('56')).toBeInTheDocument();
     expect(region.getByText('Requiere atención')).toBeInTheDocument();

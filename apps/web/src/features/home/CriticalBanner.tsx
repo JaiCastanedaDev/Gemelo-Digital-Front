@@ -17,7 +17,9 @@ export function CriticalBanner({ role }: { role: Role }) {
     <section className={styles.banner} aria-label="Alertas críticas sin revisar">
       <div>
         <h2>
-          <OctagonX aria-hidden="true" size={22} />
+          <span className={styles.severityIcon} data-severity="CRITICAL">
+            <OctagonX aria-hidden="true" size={22} />
+          </span>
           {title}
         </h2>
         <p>{alerts[0]?.message}</p>

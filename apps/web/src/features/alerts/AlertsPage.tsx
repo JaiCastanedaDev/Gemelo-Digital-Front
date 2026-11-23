@@ -4,6 +4,7 @@ import { POLL_INTERVALS_MS, useAlerts } from '@gd/query';
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { useSession } from '../../app/session/SessionProvider';
+import { AlertLevelLegend } from '../../ui/AlertLevelLegend';
 import { DataState } from '../../ui/DataState';
 import { AlertDetailPanel } from './AlertDetailPanel';
 import { AlertFiltersBar } from './AlertFiltersBar';
@@ -68,6 +69,10 @@ export function AlertsPage() {
         </section>
         {view.alertId && <AlertDetailPanel key={view.alertId} alertId={view.alertId} role={role} onClose={closeDetail} />}
       </div>
+      <section aria-labelledby="legend-title">
+        <h2 id="legend-title">Niveles de alerta</h2>
+        <AlertLevelLegend />
+      </section>
     </div>
   );
 }

@@ -107,4 +107,10 @@ describe('filtros de sensor y fechas', () => {
     expect(await screen.findByRole('combobox', { name: 'Sensor' })).toHaveValue('');
     expect(screen.getByRole('combobox', { name: 'Nivel' })).toHaveValue('CRITICAL');
   });
+
+  it('muestra la leyenda de niveles de alerta', async () => {
+    await openAlerts('admin');
+    expect(screen.getByRole('heading', { name: 'Niveles de alerta' })).toBeInTheDocument();
+    expect(screen.getByText('Todo en orden.')).toBeInTheDocument();
+  });
 });

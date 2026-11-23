@@ -9,6 +9,7 @@
 }
 .card h2 { margin: 0 0 var(--space-4); font-size: 1.125rem; }
 .scoreRow { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; }
+.ring { width: 96px; height: 96px; flex: none; }
 .score { margin: 0; font-size: 3.5rem; font-weight: 800; line-height: 1; }
 .scoreMax { font-size: 1.25rem; color: var(--text-muted); font-weight: 600; }
 .band {

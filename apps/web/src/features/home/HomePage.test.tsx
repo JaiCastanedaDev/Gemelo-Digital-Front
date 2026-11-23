@@ -122,6 +122,19 @@ describe('HomePage', () => {
     expect(region.getByText('Atención prioritaria')).toBeInTheDocument();
   });
 
+  it('el anillo de salud refleja el puntaje en su stroke-dashoffset', async () => {
+    const services = createTestServices();
+    await loginAs(services, 'admin');
+    renderApp(services, '/');
+    const region = await scoreRegion();
+    await region.findByText('96');
+    const regionEl = screen.getByRole('region', { name: 'Salud del edificio' });
+    const ring = regionEl.querySelector('circle[data-ring="value"]');
+    expect(ring).not.toBeNull();
+    // puntaje 96/100 sobre una circunferencia de 314: offset = 314 * (1 - 96/100) ≈ 12.56
+    expect(Number(ring!.getAttribute('stroke-dashoffset'))).toBeCloseTo(314 * (1 - 96 / 100), 1);
+  });
+
   it('marca el puntaje como desactualizado si generated_at es antiguo', async () => {
     server.use(
       http.get('*/api/v1/dashboard/general', () =>

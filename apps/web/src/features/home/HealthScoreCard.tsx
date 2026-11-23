@@ -21,6 +21,22 @@ export function HealthScoreCard({ data, now, isAdmin }: { data: DashboardGeneral
   return (
     <>
       <div className={styles.scoreRow}>
+        <svg className={styles.ring} viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--border)" strokeWidth="12" />
+          <circle
+            data-ring="value"
+            cx="60"
+            cy="60"
+            r="50"
+            fill="none"
+            strokeWidth="12"
+            strokeLinecap="round"
+            stroke={`var(--status-${tone === 'OK' ? 'ok' : tone === 'WARNING' ? 'warning' : 'critical'}-fg)`}
+            strokeDasharray="314.16"
+            strokeDashoffset={314.16 * (1 - score / 100)}
+            transform="rotate(-90 60 60)"
+          />
+        </svg>
         <p className={styles.score}>
           <span>{score}</span>
           <span className={styles.scoreMax}>/100</span>

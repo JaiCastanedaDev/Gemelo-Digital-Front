@@ -32,6 +32,8 @@ const PAIRS: ReadonlyArray<[string, string]> = [
   ['text', 'bg'],
   ['text-muted', 'bg'],
   ['status-offline-fg', 'status-offline-bg'],
+  ['accent-text', 'accent'],
+  ['status-info-fg', 'status-info-bg'],
 ];
 
 describe.each([

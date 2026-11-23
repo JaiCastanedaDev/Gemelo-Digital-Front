@@ -10,6 +10,7 @@ import styles from '../dashboards/Dashboards.module.css';
 import { SensorDetailPanel } from '../sensors/SensorDetailPanel';
 import { withSensorView } from '../sensors/sensorView';
 import { useSensorSelection } from '../sensors/useSensorSelection';
+import { WeeklyConsumptionChart } from './WeeklyConsumptionChart';
 
 export function ConsumptionPage() {
   const [params] = useSearchParams();
@@ -101,6 +102,7 @@ export function ConsumptionPage() {
             range={selection.view.range}
             onRangeChange={selection.setRange}
             onClose={selection.close}
+            renderExtra={(sensor) => (sensor.category === 'consumption' ? <WeeklyConsumptionChart sensor={sensor} /> : null)}
           />
         )}
       </div>

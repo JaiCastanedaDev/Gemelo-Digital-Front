@@ -1,7 +1,8 @@
+import type { Sensor } from '@gd/api';
 import { formatDateTime, formatNumber, formatRelative, type RangeKey } from '@gd/domain';
 
 import { X } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '../../app/errorMessage';
 import { Button } from '../../ui/Button';
@@ -19,9 +20,10 @@ interface SensorDetailPanelProps {
   range: RangeKey;
   onRangeChange: (range: RangeKey) => void;
   onClose: () => void;
+  renderExtra?: (sensor: Sensor) => ReactNode;
 }
 
-export function SensorDetailPanel({ sensorId, range, onRangeChange, onClose }: SensorDetailPanelProps) {
+export function SensorDetailPanel({ sensorId, range, onRangeChange, onClose, renderExtra }: SensorDetailPanelProps) {
   const { sensors, alerts, alertsState, statuses, now, retryAlerts } = useSensorStatuses();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const sensor = sensors.data?.data.find((s) => s.sensor_id === sensorId);
@@ -101,6 +103,8 @@ export function SensorDetailPanel({ sensorId, range, onRangeChange, onClose }: S
           </dl>
 
           <SensorSeriesPanel sensor={sensor} range={range} onRangeChange={onRangeChange} markers={markers} />
+
+          {renderExtra?.(sensor)}
 
           <section aria-labelledby="sensor-alerts-title">
             <h3 id="sensor-alerts-title">Alertas de este sensor</h3>

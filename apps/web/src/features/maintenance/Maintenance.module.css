@@ -19,7 +19,8 @@
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .task {
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: 72px 1fr;
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -27,6 +28,8 @@
   min-width: 0;
 }
 .task[data-overdue='true'] { border-color: var(--status-critical-fg); }
+.taskWhen { color: var(--text-muted); font-size: 0.8125rem; }
+.taskBody { display: grid; gap: var(--space-2); min-width: 0; }
 .description { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .meta { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; color: var(--text-muted); font-size: 0.875rem; }
 .badge {

@@ -29,6 +29,14 @@ describe('página de mantenimiento', () => {
     expect(screen.getByRole('tab', { name: 'Completadas (2)' })).toBeInTheDocument();
   });
 
+  it('la fecha de cada tarea queda en su propia columna de tipo <time>', async () => {
+    await openMaintenance();
+    const list = await screen.findByRole('list', { name: 'Tareas pendientes' });
+    const times = within(list).getAllByRole('listitem').map((item) => item.querySelector('time'));
+    expect(times.every((t) => t !== null)).toBe(true);
+    expect(times.some((t) => t!.textContent === 'Sin fecha de vencimiento')).toBe(true);
+  });
+
   it('las pestañas cambian la lista y la URL; las completadas ofrecen ver la evidencia', async () => {
     await openMaintenance();
     await userEvent.click(await screen.findByRole('tab', { name: 'Completadas (2)' }));

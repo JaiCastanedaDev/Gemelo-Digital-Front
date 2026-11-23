@@ -13,6 +13,11 @@ interface TaskListProps {
   onViewEvidence: (task: MaintenanceTask) => void;
 }
 
+function whenText(task: MaintenanceTask): string {
+  if (task.status === 'DONE') return `Completada el ${formatDateTime(task.completed_at)}`;
+  return task.due_date ? `Vence el ${formatDue(task.due_date)}` : 'Sin fecha de vencimiento';
+}
+
 export function TaskList({ tasks, now, label, canAct, onComplete, onViewEvidence }: TaskListProps) {
   return (
     <ul className={styles.list} aria-label={label}>
@@ -21,34 +26,32 @@ export function TaskList({ tasks, now, label, canAct, onComplete, onViewEvidence
         const open = task.status !== 'DONE';
         return (
           <li key={task.id} className={styles.task} data-overdue={overdue ? 'true' : undefined}>
-            <p className={styles.description}>{task.description}</p>
-            <p className={styles.meta}>
-              {task.status === 'DONE' ? (
-                <span>Completada el {formatDateTime(task.completed_at)}</span>
-              ) : (
-                <span>{task.due_date ? `Vence el ${formatDue(task.due_date)}` : 'Sin fecha de vencimiento'}</span>
-              )}
+            <time className={styles.taskWhen}>{whenText(task)}</time>
+            <div className={styles.taskBody}>
+              <p className={styles.description}>{task.description}</p>
               {overdue && (
-                <span className={styles.badge}>
-                  <TriangleAlert aria-hidden="true" size={16} />
-                  Vencida
-                </span>
+                <p className={styles.meta}>
+                  <span className={styles.badge}>
+                    <TriangleAlert aria-hidden="true" size={16} />
+                    Vencida
+                  </span>
+                </p>
               )}
-            </p>
-            <div className={styles.actions}>
-              {open &&
-                (canAct ? (
-                  <Button aria-label={`Completar: ${task.description}`} onClick={() => onComplete(task)}>
-                    Completar
+              <div className={styles.actions}>
+                {open &&
+                  (canAct ? (
+                    <Button aria-label={`Completar: ${task.description}`} onClick={() => onComplete(task)}>
+                      Completar
+                    </Button>
+                  ) : (
+                    <span className={styles.note}>Disponible en tablet o escritorio</span>
+                  ))}
+                {task.status === 'DONE' && task.evidence_url && (
+                  <Button variant="secondary" aria-label={`Ver evidencia: ${task.description}`} onClick={() => onViewEvidence(task)}>
+                    Ver evidencia
                   </Button>
-                ) : (
-                  <span className={styles.note}>Disponible en tablet o escritorio</span>
-                ))}
-              {task.status === 'DONE' && task.evidence_url && (
-                <Button variant="secondary" aria-label={`Ver evidencia: ${task.description}`} onClick={() => onViewEvidence(task)}>
-                  Ver evidencia
-                </Button>
-              )}
+                )}
+              </div>
             </div>
           </li>
         );

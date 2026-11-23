@@ -62,10 +62,8 @@ export function WeeklyConsumptionChart({ sensor }: { sensor: Sensor }) {
     theme: chartTheme(),
   });
   const last = averages[averages.length - 1];
-  const insight =
-    last?.average === null || last?.average === undefined || baseline === null
-      ? 'No hay suficientes lecturas esta semana para comparar el consumo.'
-      : buildInsight(sensor.name, weeklyVariationPct(last.average, baseline));
+  const lastLevel = levels[levels.length - 1] ?? 'OK';
+  const insight = describeWeeklyInsight(sensor.name, last?.average ?? null, baseline, lastLevel);
 
   return (
     <section className={styles.panel} aria-label={`Consumo semanal de ${sensor.name}`}>
@@ -76,7 +74,21 @@ export function WeeklyConsumptionChart({ sensor }: { sensor: Sensor }) {
   );
 }
 
-function buildInsight(name: string, pct: number): string {
-  if (pct > 25) return `El consumo de ${name} está ${pct}% sobre su tasa promedio habitual. El sistema lo marca como posible anomalía.`;
-  return `El consumo de ${name} está dentro de lo esperado (${pct > 0 ? '+' : ''}${pct}% vs. promedio de la semana).`;
+/**
+ * El nivel (`OK`/`WARNING`/`CRITICAL`) decide si el texto habla de "posible anomalía", nunca un umbral
+ * propio del texto: así el mensaje nunca contradice el color de la barra de hoy en la gráfica.
+ */
+export function describeWeeklyInsight(
+  name: string,
+  todayAverage: number | null,
+  baseline: number | null,
+  level: WeeklyAnomalyLevel,
+): string {
+  if (baseline === null) return 'No hay suficientes lecturas esta semana para comparar el consumo.';
+  if (todayAverage === null) return 'Aún no hay lecturas de hoy para comparar con su promedio habitual.';
+  const pct = weeklyVariationPct(todayAverage, baseline);
+  if (level !== 'OK') {
+    return `El consumo de ${name} está ${pct}% sobre su tasa promedio de referencia. El sistema lo marca como posible anomalía.`;
+  }
+  return `El consumo de ${name} está dentro de lo esperado (${pct > 0 ? '+' : ''}${pct}% vs. su promedio de referencia).`;
 }

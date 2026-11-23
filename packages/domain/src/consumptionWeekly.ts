@@ -43,7 +43,10 @@ export function weeklyBaseline(
     .map((d) => d.average)
     .filter((v): v is number => v !== null);
   if (values.length === 0) return null;
-  return values.reduce((a, b) => a + b, 0) / values.length;
+  const baseline = values.reduce((a, b) => a + b, 0) / values.length;
+  // Una línea base de 0 (medidor idle en los días de referencia) no es comparable: dividir por ella
+  // produce porcentajes sin sentido (Infinity/NaN) en vez de "sin datos para comparar".
+  return baseline > 0 ? baseline : null;
 }
 
 export type WeeklyAnomalyLevel = 'OK' | 'WARNING' | 'CRITICAL';

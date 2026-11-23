@@ -34,6 +34,10 @@ const PAIRS: ReadonlyArray<[string, string]> = [
   ['status-offline-fg', 'status-offline-bg'],
   ['accent-text', 'accent'],
   ['status-info-fg', 'status-info-bg'],
+  // Banner "push" invertido (CriticalBanner): icono sobre el fondo del banner (--text), y el enlace usa el
+  // mismo par que el badge de alerta crítica (ya probado en el resto de la app).
+  ['status-critical-bg', 'text'],
+  ['status-critical-fg', 'status-critical-bg'],
 ];
 
 describe.each([
@@ -44,5 +48,23 @@ describe.each([
     expect(palette[fg], fg).toBeDefined();
     expect(palette[bg], bg).toBeDefined();
     expect(contrast(palette[fg]!, palette[bg]!)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('CriticalBanner usa los tokens de contraste correctos (no los de --status-critical-fg a secas)', () => {
+  const homeCss = readFileSync(
+    resolve(process.cwd(), 'src/features/home/Home.module.css'),
+    'utf8',
+  );
+  const severityIconRule = /\.severityIcon\[data-severity='CRITICAL'\]\s*\{([^}]*)\}/.exec(homeCss)?.[1] ?? '';
+  const bannerLinkRule = /(?<!\.banner\s)\.bannerLink\s*\{([^}]*)\}/.exec(homeCss)?.[1] ?? '';
+
+  it('el icono crítico se pinta con --status-critical-bg (visible sobre el fondo --text del banner)', () => {
+    expect(severityIconRule).toMatch(/color:\s*var\(--status-critical-bg\)/);
+  });
+
+  it('el enlace del banner usa el mismo par que el badge (fondo bg, texto fg)', () => {
+    expect(bannerLinkRule).toMatch(/background:\s*var\(--status-critical-bg\)/);
+    expect(bannerLinkRule).toMatch(/color:\s*var\(--status-critical-fg\)/);
   });
 });

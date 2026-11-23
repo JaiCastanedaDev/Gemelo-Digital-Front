@@ -124,6 +124,60 @@ describe('HomePage', () => {
     expect(region.getByText('Atención prioritaria')).toBeInTheDocument();
   });
 
+  it('con varias alertas críticas sin revisar el título va en plural y conserva el color de severidad', async () => {
+    resetDb('critico');
+    server.use(
+      http.get('*/api/v1/alerts', () =>
+        HttpResponse.json({
+          count: 2,
+          data: [
+            {
+              alert_id: 'alrt-20261101-00001',
+              building_id: 'edificio-1',
+              sensor_id: 'acc-t1-sotano',
+              level: 'CRITICAL',
+              category: 'structural',
+              message: 'Primera alerta crítica',
+              timestamp: new Date().toISOString(),
+              acknowledged: false,
+              value_triggered: null,
+              threshold_configured: null,
+              occurrence_count: 1,
+              acknowledged_by: null,
+              acknowledged_at: null,
+            },
+            {
+              alert_id: 'alrt-20261101-00002',
+              building_id: 'edificio-1',
+              sensor_id: 'water-main',
+              level: 'CRITICAL',
+              category: 'consumption',
+              message: 'Segunda alerta crítica',
+              timestamp: new Date().toISOString(),
+              acknowledged: false,
+              value_triggered: null,
+              threshold_configured: null,
+              occurrence_count: 1,
+              acknowledged_by: null,
+              acknowledged_at: null,
+            },
+          ],
+        }),
+      ),
+    );
+    const services = createTestServices();
+    await loginAs(services, 'admin');
+    renderApp(services, '/');
+    const banner = await screen.findByRole('region', { name: 'Alertas críticas sin revisar' });
+    expect(within(banner).getByText('2 alertas críticas sin revisar')).toBeInTheDocument();
+    expect(within(banner).getByRole('link', { name: 'Ver alertas' })).toHaveAttribute(
+      'href',
+      '/alertas?nivel=CRITICAL&acusada=false',
+    );
+    const icon = banner.querySelector('[data-severity]');
+    expect(icon).toHaveAttribute('data-severity', 'CRITICAL');
+  });
+
   it('el anillo de salud refleja el puntaje en su stroke-dashoffset', async () => {
     const services = createTestServices();
     await loginAs(services, 'admin');

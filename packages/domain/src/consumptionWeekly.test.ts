@@ -50,6 +50,9 @@ describe('weeklyBaseline', () => {
   it('sin ningún dato en los días de referencia da null', () => {
     expect(weeklyBaseline([{ from: 0, to: 1, average: null }])).toBeNull();
   });
+  it('una línea base de 0 (medidor idle) da null en vez de un valor no comparable', () => {
+    expect(weeklyBaseline([{ from: 0, to: 1, average: 0 }])).toBeNull();
+  });
 });
 
 describe('weeklyAnomalyLevel', () => {

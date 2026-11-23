@@ -25,7 +25,7 @@ export function WeeklyConsumptionChart({ sensor }: { sensor: Sensor }) {
   const data = useSensorReadings(key ? sensor.sensor_id : null, '7d');
   const raw = useMemo(() => readingsToSeries(data.readings, data.window), [data.readings, data.window]);
   const windows = useMemo(() => weeklyDayWindows(new Date()), []);
-  const points = key ? raw[key] ?? [] : [];
+  const points = useMemo(() => (key ? raw[key] ?? [] : []), [key, raw]);
   const averages = useMemo(() => dailyAverages(points, windows), [points, windows]);
   const baseline = useMemo(() => weeklyBaseline(averages), [averages]);
 

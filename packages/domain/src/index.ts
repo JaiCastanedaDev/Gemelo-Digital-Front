@@ -13,3 +13,4 @@ export * from './density';
 export * from './comfort';
 export * from './maintenance';
 export * from './reports';
+export * from './consumptionWeekly';

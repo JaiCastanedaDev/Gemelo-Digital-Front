@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- inspección de la opción de ECharts en tests */
 import { describe, expect, it } from 'vitest';
-import { buildComparisonOption, buildDensityOption } from './barOptions';
+import { buildComparisonOption, buildDensityOption, buildWeeklyAverageOption } from './barOptions';
 
 const palette = { CRITICAL: '#c', WARNING: '#w', INFO: '#i', OK: '#o', OFFLINE: '#f' };
 
@@ -51,5 +51,40 @@ describe('tema y tooltip de densidad', () => {
     const d = buildDensityOption([], palette) as Record<string, any>;
     const html: string = d.tooltip.formatter([{ name: '<z>', seriesName: '<s>', value: 2 }]);
     expect(html).toBe('&lt;z&gt;<br/>&lt;s&gt;: 2');
+  });
+});
+
+describe('buildWeeklyAverageOption', () => {
+  const colors = { ok: '#ok', warning: '#w', critical: '#c' };
+  it('colorea cada barra según su nivel de anomalía', () => {
+    const option = buildWeeklyAverageOption({
+      unit: 'm³/h',
+      labels: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+      averages: [3, 3, 3, 3, 4, 6, 9],
+      levels: ['OK', 'OK', 'OK', 'OK', 'OK', 'WARNING', 'CRITICAL'],
+      baseline: 3,
+      colors,
+    }) as Record<string, any>;
+    expect(option.series[0].data.map((d: any) => d.itemStyle.color)).toEqual([
+      '#ok', '#ok', '#ok', '#ok', '#ok', '#w', '#c',
+    ]);
+  });
+  it('dibuja una línea punteada en el valor base', () => {
+    const option = buildWeeklyAverageOption({
+      unit: 'kW', labels: ['L'], averages: [5], levels: ['OK'], baseline: 5, colors,
+    }) as Record<string, any>;
+    expect(option.series[0].markLine.data).toEqual([{ yAxis: 5 }]);
+  });
+  it('sin línea base no dibuja markLine', () => {
+    const option = buildWeeklyAverageOption({
+      unit: 'kW', labels: ['L'], averages: [null], levels: ['OK'], baseline: null, colors,
+    }) as Record<string, any>;
+    expect(option.series[0].markLine).toBeUndefined();
+  });
+  it('el tooltip dice "Sin datos" para un día sin lecturas', () => {
+    const option = buildWeeklyAverageOption({
+      unit: 'm³/h', labels: ['L'], averages: [null], levels: ['OK'], baseline: null, colors,
+    }) as Record<string, any>;
+    expect(option.tooltip.formatter([{ name: 'L', value: null }])).toBe('L: Sin datos');
   });
 });

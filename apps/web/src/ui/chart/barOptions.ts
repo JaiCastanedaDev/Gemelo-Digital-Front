@@ -1,4 +1,4 @@
-import { STATUS_ORDER, formatNumber, type StatusLevel, type ZoneDensity } from '@gd/domain';
+import { STATUS_ORDER, formatNumber, type StatusLevel, type WeeklyAnomalyLevel, type ZoneDensity } from '@gd/domain';
 import type { EChartsCoreOption } from 'echarts/core';
 import { STATUS_META } from '../statusMeta';
 import { DEFAULT_CHART_THEME, type ChartTheme } from './palette';
@@ -84,5 +84,73 @@ export function buildComparisonOption(input: {
       splitLine: { lineStyle: { color: theme.border } },
     },
     series: [{ type: 'bar', barMaxWidth: 48, data: bars.map((b) => ({ value: b.value, itemStyle: { color: b.color } })) }],
+  };
+}
+
+export function buildWeeklyAverageOption(input: {
+  unit: string;
+  labels: string[];
+  averages: (number | null)[];
+  levels: WeeklyAnomalyLevel[];
+  baseline: number | null;
+  colors: { ok: string; warning: string; critical: string };
+  theme?: ChartTheme;
+}): EChartsCoreOption {
+  const theme = input.theme ?? DEFAULT_CHART_THEME;
+  const levelColor: Record<WeeklyAnomalyLevel, string> = {
+    OK: input.colors.ok,
+    WARNING: input.colors.warning,
+    CRITICAL: input.colors.critical,
+  };
+  return {
+    animation: false,
+    textStyle: { color: theme.text },
+    grid: { left: 56, right: 16, top: 16, bottom: 32 },
+    tooltip: {
+      trigger: 'axis',
+      formatter: (params: unknown) => {
+        const items = Array.isArray(params) ? params : [params];
+        return items
+          .map((item) => {
+            const { name, value } = item as { name?: unknown; value?: unknown };
+            return `${escapeHtml(String(name ?? ''))}: ${
+              value === null || value === undefined
+                ? 'Sin datos'
+                : `${escapeHtml(formatNumber(Number(value)))} ${escapeHtml(input.unit)}`
+            }`;
+          })
+          .join('<br/>');
+      },
+    },
+    xAxis: {
+      type: 'category',
+      data: input.labels,
+      axisLabel: { color: theme.muted },
+      axisLine: { lineStyle: { color: theme.border } },
+    },
+    yAxis: {
+      type: 'value',
+      name: input.unit,
+      nameTextStyle: { color: theme.muted },
+      axisLabel: { color: theme.muted },
+      axisLine: { lineStyle: { color: theme.border } },
+      splitLine: { lineStyle: { color: theme.border } },
+    },
+    series: [
+      {
+        type: 'bar',
+        barMaxWidth: 34,
+        data: input.averages.map((value, i) => ({ value, itemStyle: { color: levelColor[input.levels[i] ?? 'OK'] } })),
+        markLine:
+          input.baseline === null
+            ? undefined
+            : {
+                symbol: 'none',
+                lineStyle: { type: 'dashed', color: theme.muted },
+                data: [{ yAxis: input.baseline }],
+                label: { show: false },
+              },
+      },
+    ],
   };
 }

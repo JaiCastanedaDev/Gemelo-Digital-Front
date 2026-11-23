@@ -70,7 +70,9 @@ export function AlertsPage() {
         {view.alertId && <AlertDetailPanel key={view.alertId} alertId={view.alertId} role={role} onClose={closeDetail} />}
       </div>
       <section aria-labelledby="legend-title">
-        <h2 id="legend-title">Niveles de alerta</h2>
+        <h2 id="legend-title" className={styles.legendTitle}>
+          Niveles de alerta
+        </h2>
         <AlertLevelLegend />
       </section>
     </div>

@@ -68,6 +68,7 @@ export function WeeklyConsumptionChart({ sensor }: { sensor: Sensor }) {
   return (
     <section className={styles.panel} aria-label={`Consumo semanal de ${sensor.name}`}>
       <h3>Consumo semanal</h3>
+      <p className={styles.subtitle}>Últimos 7 días · {sensor.unit ?? ''} · línea punteada = promedio</p>
       <EChart option={option} label={`Promedio diario de ${sensor.name}, últimos 7 días`} height={200} />
       <p className={styles.insight}>{insight}</p>
     </section>

@@ -1,5 +1,6 @@
 .panel { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
-.panel h3 { margin: 0; font-size: 1rem; }
-.insight { margin: 0; padding: var(--space-3); background: var(--bg); border-radius: var(--radius); font-size: 0.875rem; }
-.skeleton { height: 200px; border-radius: var(--radius); background: var(--border); }
-.error { margin: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--status-critical-bg); color: var(--status-critical-fg); }
+.panel h3 { margin: 0; font-size: 15px; font-weight: 800; }
+.subtitle { margin: 0; color: var(--text-muted); font-size: 12px; }
+.insight { margin: 0; padding: var(--space-3); background: var(--bg); border-radius: 10px; font-size: 0.875rem; }
+.skeleton { height: 200px; border-radius: 10px; background: var(--border); }
+.error { margin: 0; padding: var(--space-3); border-radius: 10px; background: var(--status-critical-bg); color: var(--status-critical-fg); }

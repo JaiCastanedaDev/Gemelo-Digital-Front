@@ -1,5 +1,5 @@
 import type { StatusLevel } from '@gd/domain';
-import { StatusBadge } from './StatusBadge';
+import { STATUS_META } from './statusMeta';
 import styles from './AlertLevelLegend.module.css';
 
 const LEGEND_LEVELS = ['CRITICAL', 'WARNING', 'INFO', 'OK'] as const satisfies readonly StatusLevel[];
@@ -15,8 +15,11 @@ export function AlertLevelLegend() {
     <ul className={styles.legend}>
       {LEGEND_LEVELS.map((level) => (
         <li key={level}>
-          <StatusBadge level={level} />
-          <span className={styles.description}>{LEVEL_DESCRIPTION[level]}</span>
+          <span className={styles.dot} data-level={level} aria-hidden="true" />
+          <span>
+            <strong className={styles.label}>{STATUS_META[level].label}</strong>
+            <small className={styles.description}>{LEVEL_DESCRIPTION[level]}</small>
+          </span>
         </li>
       ))}
     </ul>

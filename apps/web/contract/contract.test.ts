@@ -7,6 +7,7 @@ import {
   createSessionManager,
   maintenanceTaskSchema,
   resolveApiUrl,
+  towersResponseSchema,
 } from '@gd/api';
 import { describe, expect, it } from 'vitest';
 
@@ -172,6 +173,39 @@ describe.skipIf(!enabled)('contrato con el backend real', () => {
       await api.alerts.ack(open.alert_id);
       const body = await (await raw('/alerts', session.getAccessToken())).json();
       expect(alertListAdminSchema.safeParse(body).success).toBe(true);
+    });
+  });
+
+  describe('torres', () => {
+    it('GET /towers cumple el esquema y trae las torres del conjunto', async () => {
+      const { api, drifts } = await client(ADMIN);
+      const res = await api.towers.list();
+      expect(towersResponseSchema.safeParse(res).success).toBe(true);
+      expect(res.towers.length).toBeGreaterThan(0);
+      expect(drifts).toEqual([]);
+    });
+
+    it('?tower=<torre> y ?tower=common filtran alertas y sensores por su tower_id', async () => {
+      const { api, drifts } = await client(ADMIN);
+      const { towers } = await api.towers.list();
+      const first = towers[0];
+      expect(first).toBeDefined();
+      const sensors = await api.sensors.list(undefined, first?.tower_id);
+      expect(sensors.data.length).toBeGreaterThan(0);
+      for (const s of sensors.data) expect(s.tower_id).toBe(first?.tower_id);
+      const alerts = await api.alerts.listAdmin({}, undefined, first?.tower_id);
+      for (const a of alerts.data) expect(a.tower_id).toBe(first?.tower_id);
+      const common = await api.sensors.list(undefined, 'common');
+      for (const s of common.data) expect(s.tower_id ?? null).toBeNull();
+      expect(drifts).toEqual([]);
+    });
+
+    it('una torre inexistente responde 404 (no una lista vacía)', async () => {
+      const { session } = await client(ADMIN);
+      const token = session.getAccessToken();
+      for (const path of ['/alerts', '/sensors', '/dashboard/general', '/maintenance']) {
+        expect((await raw(`${path}?tower=00000000-0000-0000-0000-000000000000`, token)).status, path).toBe(404);
+      }
     });
   });
 });

@@ -68,22 +68,6 @@ describe('página de sensores', () => {
     expect(wrap).toHaveAccessibleName('Sensores por zona y estado (desplazable)');
   });
 
-  it('el home del administrador muestra la densidad por zona', async () => {
-    const services = createTestServices();
-    await loginAs(services, 'admin');
-    renderApp(services, '/');
-    expect(await screen.findByRole('region', { name: 'Sensores por zona' })).toBeInTheDocument();
-  });
-
-  it('el residente no ve la densidad en el home', async () => {
-    const services = createTestServices();
-    await loginAs(services, 'residente');
-    renderApp(services, '/');
-    await screen.findByRole('region', { name: 'Salud del edificio' });
-    expect(screen.queryByRole('region', { name: 'Sensores por zona' })).not.toBeInTheDocument();
-    expect(services.queryClient.getQueryCache().find({ queryKey: ['gd', 'sensors'] })).toBeUndefined();
-  });
-
   it('vaciar un filtro quita su parámetro de la URL', async () => {
     const table = await openSensors('/sensores?estado=OFFLINE');
     await userEvent.selectOptions(screen.getByLabelText('Estado'), '');
@@ -113,16 +97,6 @@ describe('página de sensores', () => {
       const panel = await screen.findByRole('complementary', { name: 'Detalle del sensor' });
       expect(await within(panel).findByText('Estado no disponible')).toBeInTheDocument();
       expect(within(panel).queryByText('Normal')).not.toBeInTheDocument();
-    });
-
-    it('el home del administrador no cuenta sensores sin saber las alertas', async () => {
-      server.use(http.get('*/api/v1/alerts', () => new HttpResponse(null, { status: 500 })));
-      const services = createTestServices();
-      await loginAs(services, 'admin');
-      renderApp(services, '/');
-      const density = await screen.findByRole('region', { name: 'Sensores por zona' });
-      expect(await within(density).findByRole('alert')).toBeInTheDocument();
-      expect(within(density).queryByRole('img')).not.toBeInTheDocument();
     });
   });
 });

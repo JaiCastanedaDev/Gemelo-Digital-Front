@@ -69,7 +69,7 @@ describe('handlers de lecturas y dashboards', () => {
     const api = await apiAs('residente');
     await expect(api.sensors.readings('water-main', {})).rejects.toMatchObject({ status: 403 });
     await expect(api.dashboard.structural()).rejects.toMatchObject({ status: 403 });
-    await expect(api.dashboard.consumption()).rejects.toMatchObject({ status: 403 });
+    await expect(api.dashboard.consumption()).resolves.toBeDefined(); // el prototipo le muestra el consumo
   });
 
   it.each([

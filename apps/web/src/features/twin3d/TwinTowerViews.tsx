@@ -1,5 +1,7 @@
 import type { Sensor, Tower } from '@gd/api';
+import { useAlerts } from '@gd/query';
 import { useMemo } from 'react';
+import { useViewRole } from '../../app/layout/ViewRole';
 import { SensorDetailPanel } from '../sensors/SensorDetailPanel';
 import { useSensorSelection } from '../sensors/useSensorSelection';
 import { useSensorStatuses } from '../sensors/useSensorStatuses';
@@ -108,6 +110,31 @@ export function TwinTowerPicker() {
           ))}
         </div>
       </section>
+    </div>
+  );
+}
+
+/** Residente: el edificio por pisos sin sensores ni modelo IFC (solo el estado por piso, como en el prototipo). */
+export function TwinResidentView() {
+  const { role } = useViewRole();
+  const { scope, tower, towers, select } = useSelectedTower();
+  const alerts = useAlerts(role, { acknowledged: false }, scope);
+  const list = alerts.data?.data ?? [];
+  return (
+    <div className={styles.page}>
+      <TwinPageHeader />
+      {scope === 'common' && <p className={styles.help}>Las zonas comunes no tienen edificio por pisos.</p>}
+      {tower && <FloorBuilding tower={tower} alerts={list} />}
+      {scope === null && (
+        <section className={styles.card}>
+          <h2 className={styles.cardTitle}>Elige una torre</h2>
+          <div className={styles.towerGrid}>
+            {towers.map((t) => (
+              <FloorBuilding key={t.tower_id} tower={t} alerts={list} size="mini" onSelectTower={() => select(t.tower_id)} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

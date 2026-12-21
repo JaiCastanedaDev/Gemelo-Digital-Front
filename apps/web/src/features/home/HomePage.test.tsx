@@ -6,7 +6,7 @@ import { server } from '../../mocks/server';
 import { createTestServices, loginAs, renderApp } from '../../test/renderApp';
 
 async function scoreRegion() {
-  return within(await screen.findByRole('region', { name: 'Salud del edificio' }));
+  return within(await screen.findByRole('region', { name: /^Estado general/ }));
 }
 
 describe('HomePage', () => {
@@ -17,7 +17,6 @@ describe('HomePage', () => {
     const region = await scoreRegion();
     expect(await region.findByText('96')).toBeInTheDocument();
     expect(region.getByText('Buen estado')).toBeInTheDocument();
-    expect(region.getByText('−4 · 2 alertas informativas')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Alertas críticas sin revisar' })).not.toBeInTheDocument();
   });
 
@@ -37,72 +36,6 @@ describe('HomePage', () => {
     const region = await scoreRegion();
     expect(await region.findByText('56')).toBeInTheDocument();
     expect(region.getByText('Requiere atención')).toBeInTheDocument();
-  });
-
-  it('el administrador ve sensores en línea y sin datos; el residente no', async () => {
-    resetDb('critico');
-    const admin = createTestServices();
-    await loginAs(admin, 'admin');
-    const { unmount } = renderApp(admin, '/');
-    expect(await screen.findByText('Sensores sin datos')).toBeInTheDocument();
-    unmount();
-
-    const residente = createTestServices();
-    await loginAs(residente, 'residente');
-    renderApp(residente, '/');
-    await scoreRegion();
-    expect(await screen.findByText('Alertas críticas')).toBeInTheDocument();
-    expect(screen.queryByText('Sensores sin datos')).not.toBeInTheDocument();
-  });
-
-  it('el residente no ve el conteo ni los puntos de sensores sin datos en el desglose', async () => {
-    resetDb('critico');
-    const services = createTestServices();
-    await loginAs(services, 'residente');
-    renderApp(services, '/');
-    const region = await scoreRegion();
-    expect(await region.findByText('sensores sin datos')).toBeInTheDocument();
-    const text = screen.getByRole('region', { name: 'Salud del edificio' }).textContent ?? '';
-    expect(text).not.toMatch(/\d+\s+sensor(es)?\s+sin datos/);
-    expect(text).not.toContain('−5 · ');
-  });
-
-  it('el residente no ve cuántos sensores están caídos en el escenario caído', async () => {
-    resetDb('caido');
-    const services = createTestServices();
-    await loginAs(services, 'residente');
-    renderApp(services, '/');
-    const region = await scoreRegion();
-    expect(await region.findByText('sensores sin datos')).toBeInTheDocument();
-    const text = screen.getByRole('region', { name: 'Salud del edificio' }).textContent ?? '';
-    expect(text).not.toContain('−30');
-    expect(text).not.toContain('6 sensores');
-  });
-
-  it('el administrador sigue viendo el conteo y los puntos de sensores sin datos', async () => {
-    resetDb('caido');
-    const services = createTestServices();
-    await loginAs(services, 'admin');
-    renderApp(services, '/');
-    const region = await scoreRegion();
-    expect(await region.findByText('−30 · 6 sensores sin datos')).toBeInTheDocument();
-  });
-
-  it('la tarjeta "Sensores en línea" no se pinta como normal si hay sensores sin datos', async () => {
-    resetDb('caido');
-    const services = createTestServices();
-    await loginAs(services, 'admin');
-    renderApp(services, '/');
-    const label = await screen.findByText('Sensores en línea');
-    expect(label.closest('[data-tone]')).toHaveAttribute('data-tone', 'WARNING');
-  });
-
-  it('la tarjeta "Sensores en línea" es normal cuando todos reportan', async () => {
-    const services = createTestServices();
-    await loginAs(services, 'admin');
-    renderApp(services, '/');
-    const label = await screen.findByText('Sensores en línea');
-    expect(label.closest('[data-tone]')).toHaveAttribute('data-tone', 'OK');
   });
 
   it('acota un puntaje inválido del backend', async () => {
@@ -184,7 +117,7 @@ describe('HomePage', () => {
     renderApp(services, '/');
     const region = await scoreRegion();
     await region.findByText('96');
-    const regionEl = screen.getByRole('region', { name: 'Salud del edificio' });
+    const regionEl = screen.getByRole('region', { name: /^Estado general/ });
     const ring = regionEl.querySelector('circle[data-ring="value"]');
     expect(ring).not.toBeNull();
     // puntaje 96/100 sobre una circunferencia de 314: offset = 314 * (1 - 96/100) ≈ 12.56
@@ -258,9 +191,9 @@ describe('HomePage por torre', () => {
     const services = createTestServices();
     await loginAs(services, 'admin');
     renderApp(services, '/');
-    const section = await screen.findByRole('region', { name: 'Alertas activas' });
+    const section = await screen.findByRole('region', { name: 'Alertas en tiempo real' });
     expect(await within(section).findByText(/Aceleración superior al umbral/)).toBeInTheDocument();
-    expect(within(section).getAllByText('Torre 1').length).toBeGreaterThan(0);
+    expect(within(section).getAllByText(/Torre 1 · /).length).toBeGreaterThan(0);
   });
 
   it('un conjunto sin torres conserva el título y no dibuja edificio', async () => {

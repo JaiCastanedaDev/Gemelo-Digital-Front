@@ -20,7 +20,8 @@ import { useMediaQuery } from '../../ui/useMediaQuery';
 import { useTwinScene } from './useTwinScene';
 import { useTwinEnvironment } from './twinEnvironment';
 import { useSelectedTower } from '../towers/TowerProvider';
-import { TwinCommonView, TwinFloorView, TwinTowerPicker } from './TwinTowerViews';
+import { TwinCommonView, TwinFloorView, TwinResidentView, TwinTowerPicker } from './TwinTowerViews';
+import { useViewRole } from '../../app/layout/ViewRole';
 import { TwinPageHeader } from './TwinPageHeader';
 import styles from './Twin3D.module.css';
 
@@ -284,6 +285,7 @@ function TwinViewer({ modelKey, scope }: { modelKey: string; scope: TowerScope }
 
 /** Qué ve el usuario según la selección: el visor IFC, el edificio por pisos, o las torres para elegir. */
 export default function Twin3DPage() {
+  const { role } = useViewRole();
   const env = useTwinEnvironment();
   const { scope, tower, towers, loaded } = useSelectedTower();
 
@@ -295,6 +297,7 @@ export default function Twin3DPage() {
       </div>
     );
   }
+  if (role !== 'ADMIN') return <TwinResidentView />;
   // Sin torres, el conjunto tiene un único modelo (el de siempre).
   if (towers.length === 0) return <TwinViewer modelKey={env.defaultModelKey} scope={null} />;
   if (scope === null) return <TwinTowerPicker />;

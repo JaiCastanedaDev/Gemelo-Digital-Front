@@ -11,18 +11,27 @@ export interface NavItem {
 const BOTH: Role[] = ['ADMIN', 'RESIDENTE'];
 const ADMIN: Role[] = ['ADMIN'];
 
-export const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Estado general', Icon: House, roles: BOTH },
+/** Pestañas del prototipo. */
+export const TAB_ITEMS: NavItem[] = [
+  { to: '/', label: 'Resumen', Icon: House, roles: BOTH },
+  { to: '/gemelo', label: 'Gemelo 3D', Icon: Box, roles: BOTH },
+  { to: '/consumos', label: 'Consumos', Icon: Gauge, roles: BOTH },
   { to: '/alertas', label: 'Alertas', Icon: Bell, roles: BOTH },
-  { to: '/estructural', label: 'Estructural', Icon: Building2, roles: ADMIN },
-  { to: '/consumos', label: 'Consumos', Icon: Gauge, roles: ADMIN },
-  { to: '/aire', label: 'Calidad del aire', Icon: Wind, roles: BOTH },
-  { to: '/gemelo', label: 'Gemelo 3D', Icon: Box, roles: ADMIN },
-  { to: '/sensores', label: 'Sensores', Icon: Cpu, roles: ADMIN },
   { to: '/mantenimiento', label: 'Mantenimiento', Icon: Wrench, roles: ADMIN },
+];
+
+/** Secciones que la app necesita y el prototipo no tiene: menú "Más". */
+export const MORE_ITEMS: NavItem[] = [
+  { to: '/estructural', label: 'Estructural', Icon: Building2, roles: ADMIN },
+  { to: '/aire', label: 'Calidad del aire', Icon: Wind, roles: BOTH },
+  { to: '/sensores', label: 'Sensores', Icon: Cpu, roles: ADMIN },
   { to: '/reportes', label: 'Reportes', Icon: FileText, roles: ADMIN },
 ];
+
+export const NAV_ITEMS: NavItem[] = [...TAB_ITEMS, ...MORE_ITEMS];
 
 export function navItemsFor(role: Role): NavItem[] {
   return NAV_ITEMS.filter((item) => item.roles.includes(role));
 }
+export const tabsFor = (role: Role) => TAB_ITEMS.filter((i) => i.roles.includes(role));
+export const moreFor = (role: Role) => MORE_ITEMS.filter((i) => i.roles.includes(role));

@@ -1,9 +1,9 @@
 .shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  grid-template-rows: 56px 1fr;
-  grid-template-areas: 'header header' 'nav main';
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'header' 'main';
 }
 .skip {
   position: absolute;
@@ -29,25 +29,7 @@
 .brand { font-weight: 700; white-space: nowrap; }
 .header { min-width: 0; }
 .user { display: flex; align-items: center; gap: var(--space-3); color: var(--text-muted); min-width: 0; }
-.nav {
-  grid-area: nav;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  padding: var(--space-2);
-}
-.nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
-.link {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius);
-  color: var(--text);
-  text-decoration: none;
-}
-.link[aria-current='page'] { background: var(--status-info-bg); color: var(--status-info-fg); font-weight: 600; }
-.main { grid-area: main; padding: var(--space-6); min-width: 0; }
+.main { grid-area: main; padding: var(--space-4) var(--space-6) var(--space-6); min-width: 0; max-width: 1080px; width: 100%; margin: 0 auto; display: grid; gap: var(--space-3); align-content: start; }
 .bell {
   position: relative;
   display: grid;
@@ -73,44 +55,24 @@
 }
 .bell[data-critical] .badge { background: var(--status-critical-fg); }
 
-@media (max-width: 1023px) {
-  .shell { grid-template-columns: 72px minmax(0, 1fr); }
-  .label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .link { justify-content: center; padding: 0; }
-}
-
+.brandName { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; }
+.brand small { display: block; font-weight: 400; color: var(--text-muted); font-size: 12px; }
+.seg { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; overflow-x: auto; }
+.seg button { border: 0; background: none; color: var(--text-muted); font: 600 13px var(--font-sans); padding: 7px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; min-height: 36px; }
+.seg button[aria-pressed='true'] { background: var(--accent); color: var(--accent-text); }
+.tabs { display: inline-flex; align-items: center; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 3px; justify-self: start; max-width: 100%; overflow-x: auto; position: relative; }
+.tab { border: 0; background: none; color: var(--text-muted); font: 600 13px var(--font-sans); padding: 7px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; text-decoration: none; min-height: 36px; display: inline-flex; align-items: center; list-style: none; }
+.tab::-webkit-details-marker { display: none; }
+.tab[aria-current='page'], .more[data-active] > summary { background: var(--accent); color: var(--accent-text); }
+.more { position: relative; }
+.more ul { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; margin: 0; padding: var(--space-1); list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; min-width: 180px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
+.moreLink { display: block; padding: 9px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 14px; }
+.moreLink[aria-current='page'] { background: var(--status-info-bg); color: var(--status-info-fg); }
 @media (max-width: 767px) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 56px 1fr auto;
-    grid-template-areas: 'header' 'main' 'nav';
-  }
-  .nav {
-    position: sticky;
-    bottom: 0;
-    border-right: none;
-    border-top: 1px solid var(--border);
-    overflow-x: auto;
-  }
-  .nav ul { grid-auto-flow: column; grid-auto-columns: minmax(56px, 1fr); }
-  .main { padding: var(--space-4); }
+  .main { padding: var(--space-3); }
   .userName { display: none; }
-  .header { gap: var(--space-2); padding: 0 var(--space-2); }
-  .user { gap: var(--space-1); }
-  .btnText {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
+  .header { gap: var(--space-2); padding: var(--space-2); flex-wrap: wrap; }
+  .user { gap: var(--space-1); flex-wrap: wrap; }
+  .btnText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .iconButton { padding: 0; min-width: 44px; }
 }

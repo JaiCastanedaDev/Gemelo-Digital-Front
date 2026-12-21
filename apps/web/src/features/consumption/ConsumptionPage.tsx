@@ -11,6 +11,7 @@ import { SensorDetailPanel } from '../sensors/SensorDetailPanel';
 import { withSensorView } from '../sensors/sensorView';
 import { useSensorSelection } from '../sensors/useSensorSelection';
 import { useSelectedTower } from '../towers/TowerProvider';
+import { useViewRole } from '../../app/layout/ViewRole';
 import { WeeklyConsumptionChart } from './WeeklyConsumptionChart';
 
 export function ConsumptionPage() {
@@ -18,7 +19,9 @@ export function ConsumptionPage() {
   const selection = useSensorSelection();
   const { scope } = useSelectedTower();
   const consumption = useDashboardConsumption(scope);
-  const sensors = useSensors({ tower: scope });
+  const { role } = useViewRole();
+  const isAdmin = role === 'ADMIN';
+  const sensors = useSensors({ tower: scope, enabled: isAdmin });
   const meters = useMemo(() => (sensors.data?.data ?? []).filter((s) => s.category === 'consumption'), [sensors.data]);
   const options = useMemo(() => {
     const palette = seriesPalette();
@@ -84,6 +87,7 @@ export function ConsumptionPage() {
             )}
           </DataState>
 
+          {isAdmin && (
           <section className={styles.card} aria-labelledby="meters-title">
             <h2 id="meters-title">Medidores</h2>
             <ul className={styles.list}>
@@ -96,8 +100,9 @@ export function ConsumptionPage() {
               ))}
             </ul>
           </section>
+          )}
         </div>
-        {selection.view.sensorId && (
+        {isAdmin && selection.view.sensorId && (
           <SensorDetailPanel
             key={selection.view.sensorId}
             sensorId={selection.view.sensorId}

@@ -95,3 +95,15 @@
 .linkCard strong { display: block; }
 .linkCard span { color: var(--text-muted); font-size: 0.875rem; }
 .disclaimer { color: var(--text-muted); font-size: 0.875rem; margin: 0; }
+.cardTitle { margin: 0 0 var(--space-4); font-size: 15px; font-weight: 800; }
+.scoreCaption { margin: 4px 0 8px; color: var(--text-muted); font-size: 13px; }
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.kpi { border: 1px solid var(--border); border-radius: 10px; padding: 9px; display: grid; }
+.kpi span { font-size: 12px; color: var(--text-muted); }
+.kpi b { font-size: 18px; }
+.kpi i { font-style: normal; font-size: 11px; font-weight: 800; }
+.kpi i[data-tone='ok'] { color: var(--status-ok-fg); }
+.kpi i[data-tone='warn'] { color: var(--status-warning-fg); }
+.kpi i[data-tone='bad'] { color: var(--status-critical-fg); }
+.alertAction { margin-top: 6px; min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.alertAction[data-level='CRITICAL'] { background: var(--status-critical-fg); border-color: var(--status-critical-fg); color: var(--surface); }

@@ -6,6 +6,6 @@ import { screen, within } from '@testing-library/react';
  * que ya está suscrito al bus antes de emitir.
  */
 export async function homeReady(): Promise<void> {
-  const region = await screen.findByRole('region', { name: 'Salud del edificio' });
+  const region = await screen.findByRole('region', { name: /^Estado general/ });
   await within(region).findByText(/^\d+$/);
 }

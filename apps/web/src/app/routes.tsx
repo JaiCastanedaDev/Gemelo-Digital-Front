@@ -46,28 +46,28 @@ export function AppRoutes() {
             </Section>
           }
         />
+        <Route
+          path="consumos"
+          element={
+            <Section>
+              <ConsumptionPage />
+            </Section>
+          }
+        />
+        <Route
+          path="gemelo"
+          element={
+            <Section>
+              <Twin3DPage />
+            </Section>
+          }
+        />
         <Route element={<RequireRole roles={['ADMIN']} />}>
           <Route
             path="estructural"
             element={
               <Section>
                 <StructuralPage />
-              </Section>
-            }
-          />
-          <Route
-            path="consumos"
-            element={
-              <Section>
-                <ConsumptionPage />
-              </Section>
-            }
-          />
-          <Route
-            path="gemelo"
-            element={
-              <Section>
-                <Twin3DPage />
               </Section>
             }
           />

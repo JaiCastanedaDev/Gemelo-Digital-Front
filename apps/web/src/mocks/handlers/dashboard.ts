@@ -81,8 +81,6 @@ export const dashboardHandlers = [
   http.get('*/api/v1/dashboard/consumption', ({ request }) => {
     const auth = authenticate(request);
     if (auth instanceof Response) return auth;
-    const forbidden = requireRole(auth, ['ADMIN']);
-    if (forbidden) return forbidden;
     // Los totales de consumo del mock son fijos: solo se valida la torre (404 si no existe).
     const scope = resolveMockTowerScope(new URL(request.url));
     if (scope instanceof Response) return scope;

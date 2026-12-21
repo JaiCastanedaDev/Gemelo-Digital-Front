@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { resetDb } from '../../mocks/db';
@@ -207,5 +207,68 @@ describe('HomePage', () => {
     renderApp(services, '/');
     const region = await scoreRegion();
     expect(await region.findByText('Dato desactualizado')).toBeInTheDocument();
+  });
+});
+
+describe('HomePage por torre', () => {
+  it('en el conjunto muestra una miniatura por torre y al pulsarla selecciona esa torre', async () => {
+    const services = createTestServices();
+    await loginAs(services, 'admin');
+    renderApp(services, '/');
+    expect(await screen.findByRole('heading', { name: 'Estado general · Conjunto' })).toBeInTheDocument();
+    const mini = await screen.findByRole('button', { name: 'Ver Torre 2' });
+    expect(screen.getByRole('button', { name: 'Ver Torre 1' })).toBeInTheDocument();
+    fireEvent.click(mini);
+    expect(await screen.findByRole('heading', { name: 'Estado general · Torre 2' })).toBeInTheDocument();
+  });
+
+  it('con una torre elegida dibuja sus 7 pisos y el puntaje de esa torre', async () => {
+    resetDb('critico');
+    const services = createTestServices();
+    await loginAs(services, 'admin');
+    renderApp(services, '/?torre=tower-2');
+    expect(await screen.findByRole('heading', { name: 'Estado general · Torre 2' })).toBeInTheDocument();
+    const building = await screen.findByRole('group', { name: 'Torre 2 por pisos' });
+    expect(within(building).getAllByRole('button')).toHaveLength(7);
+    expect(within(building).getByRole('button', { name: 'Cubierta: Advertencia' })).toBeInTheDocument();
+    const region = await scoreRegion();
+    // 100 − 10 (una advertencia) − 5 (un sensor sin datos) en la Torre 2.
+    expect(await region.findByText('85')).toBeInTheDocument();
+  });
+
+  it('el residente también ve el edificio de la torre', async () => {
+    const services = createTestServices();
+    await loginAs(services, 'residente');
+    renderApp(services, '/?torre=tower-1');
+    expect(await screen.findByRole('group', { name: 'Torre 1 por pisos' })).toBeInTheDocument();
+    expect(screen.queryByText('Sensores en línea')).not.toBeInTheDocument();
+  });
+
+  it('en zonas comunes no hay edificio sino la descripción de las zonas', async () => {
+    const services = createTestServices();
+    await loginAs(services, 'admin');
+    renderApp(services, '/?torre=common');
+    expect(await screen.findByRole('heading', { name: 'Estado general · Zonas comunes' })).toBeInTheDocument();
+    expect(await screen.findByText('Zonas comunes del conjunto')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /por pisos/ })).not.toBeInTheDocument();
+  });
+
+  it('lista las alertas activas de la selección con su torre', async () => {
+    resetDb('critico');
+    const services = createTestServices();
+    await loginAs(services, 'admin');
+    renderApp(services, '/');
+    const section = await screen.findByRole('region', { name: 'Alertas activas' });
+    expect(await within(section).findByText(/Aceleración superior al umbral/)).toBeInTheDocument();
+    expect(within(section).getAllByText('Torre 1').length).toBeGreaterThan(0);
+  });
+
+  it('un conjunto sin torres conserva el título y no dibuja edificio', async () => {
+    resetDb('sin-torres');
+    const services = createTestServices();
+    await loginAs(services, 'admin');
+    renderApp(services, '/');
+    expect(await screen.findByRole('heading', { name: 'Estado general' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Ver Torre/ })).not.toBeInTheDocument();
   });
 });

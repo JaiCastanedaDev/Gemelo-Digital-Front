@@ -1,6 +1,6 @@
 import type { AlertAdmin, MaintenanceTask, Sensor } from '@gd/api';
 import { isOffline } from '@gd/domain';
-import { USERS, createSeed, createTasks, type MockUser, type Scenario } from './seed';
+import { USERS, createSeed, createTasks, createTowers, type MockTower, type MockUser, type Scenario } from './seed';
 
 const MIN = 60_000;
 const FRESH_AGE_MS = 1 * MIN;
@@ -14,6 +14,7 @@ interface LoginAttempts {
 export interface MockDb {
   scenario: Scenario;
   users: MockUser[];
+  towers: MockTower[];
   sensors: Sensor[];
   alerts: AlertAdmin[];
   tasks: MaintenanceTask[];
@@ -42,6 +43,7 @@ function createDb(scenario: Scenario, now: number): MockDb {
   return {
     scenario,
     users: USERS,
+    towers: createTowers(scenario),
     sensors: seed.sensors,
     alerts: seed.alerts,
     tasks: maintenance.tasks,

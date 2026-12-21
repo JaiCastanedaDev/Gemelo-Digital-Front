@@ -3,6 +3,8 @@ import { isOffline, mostSevere, type AlertLevel } from '@gd/domain';
 import { HttpResponse, http } from 'msw';
 import { authenticate, requireRole } from '../auth';
 import { db, getSensors } from '../db';
+import { healthSummary } from '../health';
+import { inScope, resolveMockTowerScope } from '../towerScope';
 
 function co2Index(ppm: number): 'BUENO' | 'REGULAR' | 'MALO' {
   if (ppm < 800) return 'BUENO';
@@ -24,27 +26,20 @@ export const dashboardHandlers = [
   http.get('*/api/v1/dashboard/general', ({ request }) => {
     const auth = authenticate(request);
     if (auth instanceof Response) return auth;
+    const scope = resolveMockTowerScope(new URL(request.url));
+    if (scope instanceof Response) return scope;
     const now = new Date();
-    const open = db.alerts.filter((a) => !a.acknowledged);
-    const count = (level: AlertAdmin['level']) => open.filter((a) => a.level === level).length;
-    const critical = count('CRITICAL');
-    const warning = count('WARNING');
-    const info = count('INFO');
-    const sensors = getSensors(now.getTime());
-    const offline = sensors.filter((s) => isOffline(s.last_seen_at, now)).length;
-    return HttpResponse.json({
-      health_score: Math.max(0, 100 - (25 * critical + 10 * warning + 2 * info + 5 * offline)),
-      alerts_summary: { CRITICAL: critical, WARNING: warning, INFO: info, total: critical + warning + info },
-      sensors: { total: sensors.length, online: sensors.length - offline, offline },
-      generated_at: now.toISOString(),
-    });
+    const { health_score, alerts_summary, sensors } = healthSummary(scope, now);
+    return HttpResponse.json({ health_score, alerts_summary, sensors, generated_at: now.toISOString() });
   }),
 
   http.get('*/api/v1/dashboard/comfort', ({ request }) => {
     const auth = authenticate(request);
     if (auth instanceof Response) return auth;
+    const scope = resolveMockTowerScope(new URL(request.url));
+    if (scope instanceof Response) return scope;
     const zones = db.sensors
-      .filter((s) => s.category === 'comfort' && typeof s.last_values?.co2 === 'number')
+      .filter((s) => s.category === 'comfort' && typeof s.last_values?.co2 === 'number' && inScope(s.tower_id, scope))
       .map((s) => {
         const ppm = s.last_values?.co2 ?? 0;
         const index = co2Index(ppm);
@@ -60,11 +55,13 @@ export const dashboardHandlers = [
     if (auth instanceof Response) return auth;
     const forbidden = requireRole(auth, ['ADMIN']);
     if (forbidden) return forbidden;
+    const scope = resolveMockTowerScope(new URL(request.url));
+    if (scope instanceof Response) return scope;
     const now = new Date();
-    const open = db.alerts.filter((a) => !a.acknowledged && isStructural(a.sensor_id));
+    const open = db.alerts.filter((a) => !a.acknowledged && isStructural(a.sensor_id) && inScope(a.tower_id, scope));
     const count = (level: AlertAdmin['level']) => open.filter((a) => a.level === level).length;
     const offline = getSensors(now.getTime()).filter(
-      (s) => s.category === 'structural' && isOffline(s.last_seen_at, now),
+      (s) => s.category === 'structural' && inScope(s.tower_id, scope) && isOffline(s.last_seen_at, now),
     ).length;
     const bySensor = new Map<string, AlertLevel[]>();
     for (const alert of open) bySensor.set(alert.sensor_id, [...(bySensor.get(alert.sensor_id) ?? []), alert.level]);
@@ -86,6 +83,9 @@ export const dashboardHandlers = [
     if (auth instanceof Response) return auth;
     const forbidden = requireRole(auth, ['ADMIN']);
     if (forbidden) return forbidden;
+    // Los totales de consumo del mock son fijos: solo se valida la torre (404 si no existe).
+    const scope = resolveMockTowerScope(new URL(request.url));
+    if (scope instanceof Response) return scope;
     const now = Date.now();
     const byUnit =
       db.scenario === 'vacio'

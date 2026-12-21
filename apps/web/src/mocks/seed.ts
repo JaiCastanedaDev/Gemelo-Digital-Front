@@ -1,4 +1,4 @@
-import type { AlertAdmin, MaintenanceTask, Role, Sensor } from '@gd/api';
+import type { AlertAdmin, MaintenanceTask, Role, Sensor, Tower } from '@gd/api';
 import { addDays, bogotaToday } from '@gd/domain';
 import { SAMPLE_PDF, SAMPLE_PNG } from './samplePdf';
 
@@ -9,7 +9,7 @@ export const RESIDENTE_EMAIL = 'residente@demo.co';
 /** Cualquier login con este correo responde 429 (para probar el rate limit). */
 export const RATE_LIMITED_EMAIL = 'limite@demo.co';
 
-export const SCENARIOS = ['sano', 'critico', 'caido', 'vacio'] as const;
+export const SCENARIOS = ['sano', 'critico', 'caido', 'vacio', 'sin-torres'] as const;
 export type Scenario = (typeof SCENARIOS)[number];
 
 export function isScenario(value: unknown): value is Scenario {
@@ -45,6 +45,64 @@ export const USERS: MockUser[] = [
 ];
 
 const MIN = 60_000;
+
+/** Torre tal como la guarda el backend; el puntaje y el nivel se calculan al responder. */
+export type MockTower = Pick<Tower, 'tower_id' | 'name' | 'order' | 'model_key' | 'floors'>;
+
+const TOWER_DEFS = [
+  { id: 'tower-1', name: 'Torre 1', order: 1, model_key: 'sample-1', floors: ['Sótano', 'Planta baja', 'Piso 1', 'Piso 2', 'Piso 3'] },
+  {
+    id: 'tower-2',
+    name: 'Torre 2',
+    order: 2,
+    model_key: null,
+    floors: ['Sótano', 'Piso 1', 'Piso 2', 'Piso 3', 'Piso 4', 'Piso 5', 'Cubierta'],
+  },
+] as const;
+
+/** Torres del conjunto. Sin torres en los escenarios vacío y sin-torres. */
+export function createTowers(scenario: Scenario): MockTower[] {
+  if (scenario === 'vacio' || scenario === 'sin-torres') return [];
+  return TOWER_DEFS.map((t) => ({
+    tower_id: t.id,
+    name: t.name,
+    order: t.order,
+    model_key: t.model_key,
+    floors: t.floors.map((name, order) => ({ floor_id: `${t.id}-floor-${order}`, name, order })),
+  }));
+}
+
+/** Sensor → [torre, piso]. Los que no están aquí son zonas comunes. Igual que el seed del backend. */
+const PLACE: Record<string, [string, string]> = {
+  'acc-t1-sotano': ['tower-1', 'Sótano'],
+  'incl-t1-sotano': ['tower-1', 'Sótano'],
+  'crack-t1-sotano': ['tower-1', 'Sótano'],
+  'acc-t1-cubierta': ['tower-1', 'Piso 3'],
+  'incl-t1-cubierta': ['tower-1', 'Piso 3'],
+  'crack-t1-cubierta': ['tower-1', 'Piso 3'],
+  'acc-t2-sotano': ['tower-2', 'Sótano'],
+  'incl-t2-sotano': ['tower-2', 'Sótano'],
+  'crack-t2-sotano': ['tower-2', 'Sótano'],
+  'acc-t2-cubierta': ['tower-2', 'Cubierta'],
+  'incl-t2-cubierta': ['tower-2', 'Cubierta'],
+  'crack-t2-cubierta': ['tower-2', 'Cubierta'],
+  'power-elev-t1': ['tower-1', 'Sótano'],
+  'power-elev-t2': ['tower-2', 'Sótano'],
+  'co2-lobby-t1': ['tower-1', 'Planta baja'],
+  'co2-lobby-t2': ['tower-2', 'Piso 1'],
+};
+
+function floorIdOf(towerId: string, floorName: string): string {
+  const def = TOWER_DEFS.find((t) => t.id === towerId);
+  return `${towerId}-floor-${(def?.floors as readonly string[]).indexOf(floorName)}`;
+}
+
+function placeSensors(sensors: Sensor[], scenario: Scenario): Sensor[] {
+  return sensors.map((s) => {
+    const place = scenario === 'sin-torres' ? undefined : PLACE[s.sensor_id];
+    return { ...s, tower_id: place ? place[0] : null, floor_id: place ? floorIdOf(place[0], place[1]) : null };
+  });
+}
 
 function sensor(
   now: number,
@@ -218,7 +276,7 @@ function alert(now: number, seq: number, minutesAgo: number, fields: AlertSeed):
 export function createSeed(scenario: Scenario, now: number): { sensors: Sensor[]; alerts: AlertAdmin[] } {
   if (scenario === 'vacio') return { sensors: [], alerts: [] };
 
-  const sensors = baseSensors(now);
+  const sensors = placeSensors(baseSensors(now), scenario);
   const alerts: AlertAdmin[] = [
     alert(now, 1, 180, {
       sensor_id: 'co2-gym',
@@ -290,8 +348,16 @@ export function createSeed(scenario: Scenario, now: number): { sensors: Sensor[]
     ].forEach(setOffline);
   }
 
-  return { sensors, alerts };
+  // Como en el backend, la alerta copia la torre y el piso de su sensor.
+  const placed = alerts.map((a) => {
+    const s = sensors.find((candidate) => candidate.sensor_id === a.sensor_id);
+    return { ...a, tower_id: s?.tower_id ?? null, floor_id: s?.floor_id ?? null };
+  });
+  return { sensors, alerts: placed };
 }
+
+/** En el escenario sin torres, las tareas son del conjunto. */
+const towerOf = (scenario: Scenario, id: string): string | null => (scenario === 'sin-torres' ? null : id);
 
 export function createTasks(
   scenario: Scenario,
@@ -307,8 +373,10 @@ export function createTasks(
     description: string,
     due: string | null,
     status: 'PENDING' | 'IN_PROGRESS' = 'PENDING',
+    tower_id: string | null = null,
   ): MaintenanceTask => ({
     id,
+    tower_id,
     description,
     status,
     due_date: due,
@@ -319,8 +387,8 @@ export function createTasks(
   files.set('mt-0005-evidencia.png', { type: 'image/png', bytes: SAMPLE_PNG });
   files.set('mt-0006-informe.pdf', { type: 'application/pdf', bytes: SAMPLE_PDF });
   const tasks: MaintenanceTask[] = [
-    open('mt-0001', 'Revisar la bomba del cuarto de máquinas Torre 1', day(-3)),
-    open('mt-0002', 'Calibrar el inclinómetro del nivel 5 Torre 2', day(5)),
+    open('mt-0001', 'Revisar la bomba del cuarto de máquinas Torre 1', day(-3), 'PENDING', towerOf(scenario, 'tower-1')),
+    open('mt-0002', 'Calibrar el inclinómetro del nivel 5 Torre 2', day(5), 'PENDING', towerOf(scenario, 'tower-2')),
     open('mt-0003', 'Inspeccionar el sellado de las fisuras del sótano', null),
     open('mt-0004', 'Cambiar baterías de los sensores de CO₂', day(1), 'IN_PROGRESS'),
     {
@@ -331,7 +399,7 @@ export function createTasks(
       evidence_url: '/api/v1/uploads/mt-0005-evidencia.png',
     },
     {
-      ...open('mt-0006', 'Inspección anual de ascensores Torre 2', day(-12)),
+      ...open('mt-0006', 'Inspección anual de ascensores Torre 2', day(-12), 'PENDING', towerOf(scenario, 'tower-2')),
       status: 'DONE',
       completed_at: new Date(now - 10 * DAY).toISOString(),
       completed_by: 'usr-admin-01',

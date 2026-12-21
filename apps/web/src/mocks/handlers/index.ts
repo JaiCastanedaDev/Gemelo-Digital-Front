@@ -4,6 +4,7 @@ import { dashboardHandlers } from './dashboard';
 import { maintenanceHandlers } from './maintenance';
 import { reportHandlers } from './reports';
 import { sensorHandlers } from './sensors';
+import { towerHandlers } from './towers';
 
 export const handlers = [
   ...authHandlers,
@@ -12,4 +13,5 @@ export const handlers = [
   ...sensorHandlers,
   ...maintenanceHandlers,
   ...reportHandlers,
+  ...towerHandlers,
 ];

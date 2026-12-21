@@ -3,15 +3,19 @@ import { HttpResponse, http } from 'msw';
 import { authenticate, errorResponse, requireRole } from '../auth';
 import { db } from '../db';
 import { toResidenteAlert } from '../serialize';
+import { inScope, resolveMockTowerScope } from '../towerScope';
 
 export const alertHandlers = [
   http.get('*/api/v1/alerts', ({ request }) => {
     const auth = authenticate(request);
     if (auth instanceof Response) return auth;
-    const params = new URL(request.url).searchParams;
+    const url = new URL(request.url);
+    const scope = resolveMockTowerScope(url);
+    if (scope instanceof Response) return scope;
+    const params = url.searchParams;
     const level = params.get('level');
     const acknowledged = params.get('acknowledged');
-    let list = [...db.alerts];
+    let list = db.alerts.filter((a) => inScope(a.tower_id, scope));
     if (level) list = list.filter((a) => a.level === level);
     if (acknowledged === 'true' || acknowledged === 'false') {
       list = list.filter((a) => a.acknowledged === (acknowledged === 'true'));

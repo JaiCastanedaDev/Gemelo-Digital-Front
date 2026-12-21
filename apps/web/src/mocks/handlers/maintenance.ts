@@ -5,6 +5,7 @@ import { authenticate, errorResponse, requireRole } from '../auth';
 import { db } from '../db';
 import { parseInstant } from '../instant';
 import { readEvidence } from '../multipart';
+import { inScope, resolveMockTowerScope } from '../towerScope';
 
 function admin(request: Request) {
   const auth = authenticate(request);
@@ -20,13 +21,16 @@ export const maintenanceHandlers = [
   http.get('*/api/v1/maintenance', ({ request }) => {
     const auth = admin(request);
     if (auth instanceof Response) return auth;
-    const status = new URL(request.url).searchParams.get('status');
+    const url = new URL(request.url);
+    const scope = resolveMockTowerScope(url);
+    if (scope instanceof Response) return scope;
+    const status = url.searchParams.get('status');
     if (status !== null && !maintenanceStatusSchema.safeParse(status).success) {
       return errorResponse(422, 'VALIDATION_ERROR', 'Estado inválido', [
         { path: 'status', message: 'Estado inválido' },
       ]);
     }
-    const data = db.tasks.filter((task) => status === null || task.status === status);
+    const data = db.tasks.filter((task) => (status === null || task.status === status) && inScope(task.tower_id, scope));
     return HttpResponse.json({ count: data.length, data });
   }),
 
@@ -36,6 +40,7 @@ export const maintenanceHandlers = [
     const body = (await request.json().catch(() => null)) as {
       description?: unknown;
       due_date?: unknown;
+      tower_id?: unknown;
     } | null;
     const description = typeof body?.description === 'string' ? body.description : '';
     const details: { path: string; message: string }[] = [];
@@ -48,8 +53,14 @@ export const maintenanceHandlers = [
       details.push({ path: 'due_date', message: 'La fecha debe ser un instante ISO-8601 en UTC' });
     }
     if (details.length > 0) return errorResponse(422, 'VALIDATION_ERROR', 'Datos inválidos', details);
+    // null o ausente = tarea del conjunto; 'common' no es una torre en el cuerpo (igual que el backend).
+    const towerId = body?.tower_id ?? null;
+    if (towerId !== null && (typeof towerId !== 'string' || !db.towers.some((t) => t.tower_id === towerId))) {
+      return errorResponse(404, 'NOT_FOUND', 'Torre no encontrada');
+    }
     const task: MaintenanceTask = {
       id: `mt-${String(db.tasks.length + 1).padStart(4, '0')}`,
+      tower_id: towerId,
       description: description.trim(),
       status: 'PENDING',
       due_date: typeof dueDate === 'string' ? dueDate : null,

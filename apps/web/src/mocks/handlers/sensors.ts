@@ -2,6 +2,7 @@ import { HttpResponse, http } from 'msw';
 import { authenticate, errorResponse, requireRole } from '../auth';
 import { db, getSensors } from '../db';
 import { generateReadings } from '../readings';
+import { inScope, resolveMockTowerScope } from '../towerScope';
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
@@ -14,7 +15,9 @@ export const sensorHandlers = [
     if (auth instanceof Response) return auth;
     const forbidden = requireRole(auth, ['ADMIN']);
     if (forbidden) return forbidden;
-    const data = getSensors();
+    const scope = resolveMockTowerScope(new URL(request.url));
+    if (scope instanceof Response) return scope;
+    const data = getSensors().filter((s) => inScope(s.tower_id, scope));
     return HttpResponse.json({ count: data.length, data });
   }),
 

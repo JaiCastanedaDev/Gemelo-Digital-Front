@@ -18,14 +18,16 @@ export type TwinSceneState =
 
 const LOADING: TwinSceneState = { phase: 'loading', step: 'descarga', progress: null };
 
-export function useTwinScene(containerRef: RefObject<HTMLDivElement | null>, enabled: boolean) {
+/** `modelKey` null = sin modelo que cargar (la torre no tiene IFC): no se descarga nada. */
+export function useTwinScene(containerRef: RefObject<HTMLDivElement | null>, enabled: boolean, modelKey: string | null) {
   const env = useTwinEnvironment();
   const [attempt, setAttempt] = useState(0);
   const [scene, setScene] = useState<TwinSceneState>(LOADING);
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!enabled || !container) return;
+    if (!enabled || !container || modelKey === null) return;
+    const { modelSource, mappingSource } = env.sourcesFor(modelKey);
     let disposed = false;
     let engine: TwinEngine | null = null;
     const controller = new AbortController();
@@ -34,13 +36,13 @@ export function useTwinScene(containerRef: RefObject<HTMLDivElement | null>, ena
     const run = async () => {
       try {
         const [bytes, mappingResult] = await Promise.all([
-          env.modelSource.load({
+          modelSource.load({
             signal: controller.signal,
             onProgress: (progress) => {
               if (!disposed) setScene({ phase: 'loading', step: 'descarga', progress });
             },
           }),
-          env.mappingSource.load(controller.signal).then(
+          mappingSource.load(controller.signal).then(
             (mapping) => ({ mapping, failed: false }),
             (error: unknown) => {
               if (controller.signal.aborted) throw error;
@@ -110,7 +112,7 @@ export function useTwinScene(containerRef: RefObject<HTMLDivElement | null>, ena
       engine = null;
       setScene(LOADING); // nadie puede ver un motor ya liberado
     };
-  }, [attempt, enabled, env, containerRef]);
+  }, [attempt, enabled, env, containerRef, modelKey]);
 
   return { scene, retry: () => setAttempt((n) => n + 1) };
 }

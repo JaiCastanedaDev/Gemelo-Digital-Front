@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useSearchParams } from 'react-router';
+import type { TowerScope } from '@gd/api';
 import { SensorDetailPanel } from '../sensors/SensorDetailPanel';
 import { useSensorSelection } from '../sensors/useSensorSelection';
 import { AlertsNotice } from '../sensors/StatusParts';
@@ -18,16 +19,20 @@ import { TwinViewport } from './TwinViewport';
 import { useMediaQuery } from '../../ui/useMediaQuery';
 import { useTwinScene } from './useTwinScene';
 import { useTwinEnvironment } from './twinEnvironment';
+import { useSelectedTower } from '../towers/TowerProvider';
+import { TwinCommonView, TwinFloorView, TwinTowerPicker } from './TwinTowerViews';
+import { TwinPageHeader } from './TwinPageHeader';
 import styles from './Twin3D.module.css';
 
 const CLICK_THRESHOLD_PX = 5;
 
-export default function Twin3DPage() {
+/** Visor IFC de una torre (o del conjunto sin torres): el modelo y los sensores que se ubican en él. */
+function TwinViewer({ modelKey, scope }: { modelKey: string; scope: TowerScope }) {
   const env = useTwinEnvironment();
   const supported = useMemo(() => env.webglSupported(), [env]);
   const wide = useMediaQuery('(min-width: 768px)');
   const containerRef = useRef<HTMLDivElement>(null);
-  const { scene, retry } = useTwinScene(containerRef, supported && wide);
+  const { scene, retry } = useTwinScene(containerRef, supported && wide, modelKey);
 
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)', false);
   const [params, setParams] = useSearchParams();
@@ -35,7 +40,7 @@ export default function Twin3DPage() {
   const selection = useSensorSelection();
   const sensorId = selection.view.sensorId;
 
-  const { sensors, alertsState, statuses, now, retryAlerts } = useSensorStatuses();
+  const { sensors, alertsState, statuses, now, retryAlerts } = useSensorStatuses(scope);
   const sensorRefs = useMemo<SensorRef[]>(
     () =>
       (sensors.data?.data ?? []).map((s) => ({
@@ -51,12 +56,12 @@ export default function Twin3DPage() {
       scene.phase === 'ready'
         ? locateSensors({
             mapping: scene.mapping,
-            modelVersion: env.modelSource.version,
+            modelVersion: env.sourcesFor(modelKey).modelSource.version,
             sensors: sensorRefs,
             foundGuids: scene.foundGuids,
           })
         : null,
-    [scene, env, sensorRefs],
+    [scene, env, modelKey, sensorRefs],
   );
   const storeyId =
     scene.phase === 'ready' && twinView.storeyId && scene.info.storeys.some((s) => s.id === twinView.storeyId)
@@ -179,10 +184,7 @@ export default function Twin3DPage() {
 
   return (
     <div className={styles.page}>
-      <header>
-        <h1>Gemelo 3D</h1>
-        <p className={styles.intro}>Estado de los sensores sobre el modelo del conjunto.</p>
-      </header>
+      <TwinPageHeader />
       {!wide ? (
         <TwinFallback
           title="Disponible en tablet o escritorio"
@@ -278,4 +280,25 @@ export default function Twin3DPage() {
       )}
     </div>
   );
+}
+
+/** Qué ve el usuario según la selección: el visor IFC, el edificio por pisos, o las torres para elegir. */
+export default function Twin3DPage() {
+  const env = useTwinEnvironment();
+  const { scope, tower, towers, loaded } = useSelectedTower();
+
+  if (!loaded) {
+    return (
+      <div className={styles.page}>
+        <TwinPageHeader />
+        <p role="status">Cargando las torres…</p>
+      </div>
+    );
+  }
+  // Sin torres, el conjunto tiene un único modelo (el de siempre).
+  if (towers.length === 0) return <TwinViewer modelKey={env.defaultModelKey} scope={null} />;
+  if (scope === null) return <TwinTowerPicker />;
+  if (scope === 'common') return <TwinCommonView />;
+  if (tower?.model_key) return <TwinViewer key={tower.tower_id} modelKey={tower.model_key} scope={scope} />;
+  return tower ? <TwinFloorView tower={tower} /> : null;
 }

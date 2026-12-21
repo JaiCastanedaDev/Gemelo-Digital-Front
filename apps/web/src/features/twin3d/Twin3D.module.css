@@ -68,3 +68,4 @@
 .sensorButton[aria-current='true'] { border-color: var(--accent); font-weight: 600; }
 .unlocated li { display: grid; gap: var(--space-1); }
 .reason { color: var(--text-muted); font-size: 0.875rem; }
+.towerGrid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }

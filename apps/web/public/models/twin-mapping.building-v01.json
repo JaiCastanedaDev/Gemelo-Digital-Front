@@ -1,0 +1,53 @@
+{
+  "model_version": "building-v01",
+  "mappings": [
+    {
+      "sensor_id": "acc-t1-sotano",
+      "ifc_global_id": "2Aemyiq$NGIP87$pgc1J7C",
+      "ifc_space": null,
+      "zone": "Sótano"
+    },
+    {
+      "sensor_id": "incl-t1-sotano",
+      "ifc_global_id": "3UWgUKZ4HhGfSYVoceQ8zb",
+      "ifc_space": null,
+      "zone": "Sótano"
+    },
+    {
+      "sensor_id": "crack-t1-sotano",
+      "ifc_global_id": "3qWgnaRP0oGg64Vr3vpPd1",
+      "ifc_space": null,
+      "zone": "Sótano"
+    },
+    {
+      "sensor_id": "acc-t1-cubierta",
+      "ifc_global_id": "0YZLjc15XmGArXj2tZ4N_c",
+      "ifc_space": null,
+      "zone": "Piso 3"
+    },
+    {
+      "sensor_id": "incl-t1-cubierta",
+      "ifc_global_id": "0bMtJfXSheJRtio9n6dyHG",
+      "ifc_space": null,
+      "zone": "Piso 3"
+    },
+    {
+      "sensor_id": "crack-t1-cubierta",
+      "ifc_global_id": "2jA3fkeyRDHwKK7UGQoA0x",
+      "ifc_space": null,
+      "zone": "Piso 3"
+    },
+    {
+      "sensor_id": "power-elev-t1",
+      "ifc_global_id": "2rz__X8_HXGBxqltj637CL",
+      "ifc_space": null,
+      "zone": "Base de ascensor"
+    },
+    {
+      "sensor_id": "co2-lobby-t1",
+      "ifc_global_id": "2nO0kJoIfjG9AihrinnEQL",
+      "ifc_space": null,
+      "zone": "Planta baja"
+    }
+  ]
+}

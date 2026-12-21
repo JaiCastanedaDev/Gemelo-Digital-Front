@@ -17,7 +17,11 @@ export function TwinSensorList({
   selectedId,
   now,
   onSelect,
+  title = 'Sensores en el modelo',
+  emptyText = 'Ningún sensor tiene ubicación en el modelo.',
 }: {
+  title?: string;
+  emptyText?: string;
   items: TwinSensorItem[];
   /** Hay un filtro de categoría activo (solo cambia el texto de la lista vacía). */
   filtered?: boolean;
@@ -29,13 +33,13 @@ export function TwinSensorList({
   return (
     <section className={styles.card}>
       <h2 id={titleId} className={styles.cardTitle}>
-        Sensores en el modelo
+        {title}
       </h2>
       <p className={styles.help}>
         Equivalente por teclado del modelo 3D: elige un sensor para ver su detalle.
       </p>
       {items.length === 0 ? (
-        <p>{filtered ? 'Sin sensores en esta categoría.' : 'Ningún sensor tiene ubicación en el modelo.'}</p>
+        <p>{filtered ? 'Sin sensores en esta categoría.' : emptyText}</p>
       ) : (
         <ul className={styles.sensorList} aria-labelledby={titleId}>
           {items.map((item) => (

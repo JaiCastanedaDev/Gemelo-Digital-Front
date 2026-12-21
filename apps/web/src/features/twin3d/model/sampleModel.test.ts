@@ -16,7 +16,7 @@ describe('modelo de ejemplo', () => {
   it('los archivos versionados coinciden con lo que genera el script (si no, correr pnpm model:generate)', () => {
     const { ifc, twinMapping } = buildSample();
     expect(publicFile('sample-1.ifc')).toBe(ifc);
-    expect(JSON.parse(publicFile('twin-mapping.json'))).toEqual(twinMapping);
+    expect(JSON.parse(publicFile('twin-mapping.sample-1.json'))).toEqual(twinMapping);
   });
 
   it('los GlobalId son válidos y únicos', () => {

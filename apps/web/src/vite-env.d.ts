@@ -4,6 +4,8 @@ interface ImportMetaEnv {
   readonly VITE_USE_MOCKS?: string;
   readonly VITE_API_BASE_URL?: string;
   readonly VITE_REALTIME_URL?: string;
+  /** Modelo 3D de un conjunto sin torres (/models/{clave}.ifc); por defecto el modelo de ejemplo. */
+  readonly VITE_TWIN_MODEL_KEY?: string;
 }
 
 interface ImportMeta {

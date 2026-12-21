@@ -30,7 +30,7 @@ const NONE: TowerSelection = {
   towers: [],
   hasCommon: false,
   common: null,
-  loaded: false,
+  loaded: true, // sin proveedor no hay nada que esperar
   select: () => undefined,
   nameOf: () => COMMON_NAME,
 };
@@ -48,18 +48,21 @@ export function TowerProvider({ children }: { children: ReactNode }) {
   const towers = useMemo(() => [...(towersQuery.data?.towers ?? [])].sort((a, b) => a.order - b.order), [towersQuery.data]);
   const common = towersQuery.data?.common ?? null;
   const hasCommon = common !== null;
-  const loaded = towersQuery.data !== undefined;
+  const ready = towersQuery.data !== undefined;
+  // Si las torres no cargan, el conjunto se muestra sin torres en vez de quedarse esperando.
+  const loaded = ready || towersQuery.isError;
   const requested = params.get(TOWER_PARAM);
 
   const valid =
+    !ready ||
     requested === null ||
     (requested === 'common' && hasCommon) ||
     towers.some((t) => t.tower_id === requested);
   // Hasta validar contra las torres reales no se consulta con una torre sin comprobar.
-  const scope: TowerScope = loaded && valid ? requested : null;
+  const scope: TowerScope = ready && valid ? requested : null;
 
   useEffect(() => {
-    if (!loaded || valid) return;
+    if (!ready || valid) return;
     setStale(true);
     setParams(
       (current) => {
@@ -69,7 +72,7 @@ export function TowerProvider({ children }: { children: ReactNode }) {
       },
       { replace: true },
     );
-  }, [loaded, valid, setParams]);
+  }, [ready, valid, setParams]);
 
   useEffect(() => {
     if (requested === null) return;

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import mapping from '../../../public/models/twin-mapping.json';
+import mapping from '../../../public/models/twin-mapping.sample-1.json';
 import { resetDb } from '../../mocks/db';
 import { emitMockAlert } from '../../mocks/emit';
 import { server } from '../../mocks/server';
@@ -12,7 +12,7 @@ import { TwinLoadError } from './model/twinErrors';
 import { parseTwinMapping } from './model/twinMapping';
 import { createStaticMappingSource } from './model/twinSources';
 import Twin3DPage from './Twin3DPage';
-import { TwinEnvironmentProvider, defaultTwinEnvironment, type TwinEnvironment } from './twinEnvironment';
+import { TwinEnvironmentProvider, defaultTwinEnvironment, type TwinEnvironment, type TwinSources } from './twinEnvironment';
 import { createFakeTwinEngine, type FakeEngineOptions, type FakeTwinEngine } from './test/fakeTwinEngine';
 
 const GUID_ACC = '0BWBFhgTRGPaWlSyhVgOes';
@@ -21,8 +21,16 @@ const mappingBody = {
   mappings: [{ sensor_id: 'acc-t1-sotano', ifc_global_id: GUID_ACC, ifc_space: null, zone: 'Sótano Torre 1' }],
 };
 
-function twinEnv(overrides: Partial<TwinEnvironment> = {}, engineOptions: FakeEngineOptions = {}) {
+/** Los tests describen las fuentes con `modelSource`/`mappingSource`; el entorno las entrega vía `sourcesFor`. */
+type TwinEnvOverrides = Partial<Omit<TwinEnvironment, 'sourcesFor'>> & Partial<TwinSources>;
+
+function twinEnv(overrides: TwinEnvOverrides = {}, engineOptions: FakeEngineOptions = {}) {
   const engines: FakeTwinEngine[] = [];
+  const { modelSource, mappingSource, ...rest } = overrides;
+  const sources: TwinSources = {
+    modelSource: modelSource ?? { version: 'sample-1', load: async () => new Uint8Array([1, 2, 3]) },
+    mappingSource: mappingSource ?? createStaticMappingSource({ url: '/m.json', fetchFn: async () => Response.json(mappingBody) }),
+  };
   const env: TwinEnvironment = {
     ...defaultTwinEnvironment,
     webglSupported: () => true,
@@ -31,9 +39,8 @@ function twinEnv(overrides: Partial<TwinEnvironment> = {}, engineOptions: FakeEn
       engines.push(engine);
       return engine;
     },
-    modelSource: { version: 'sample-1', load: async () => new Uint8Array([1, 2, 3]) },
-    mappingSource: createStaticMappingSource({ url: '/m.json', fetchFn: async () => Response.json(mappingBody) }),
-    ...overrides,
+    sourcesFor: () => sources,
+    ...rest,
   };
   return { env, engines };
 }

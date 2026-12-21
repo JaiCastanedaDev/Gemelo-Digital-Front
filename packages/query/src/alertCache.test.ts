@@ -1,7 +1,7 @@
 import type { AlertListAdmin, AlertAdmin } from '@gd/api';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { acknowledgeInList, applyAlertToCache, markAlertAcknowledged, upsertAlertList } from './alertCache';
+import { acknowledgeInList, applyAlertToCache, markAlertAcknowledged, matchesAlertTower, upsertAlertList } from './alertCache';
 import { queryKeys } from './keys';
 
 const alert = (id: string, overrides: Partial<AlertAdmin> = {}): AlertAdmin => ({
@@ -19,6 +19,42 @@ const alert = (id: string, overrides: Partial<AlertAdmin> = {}): AlertAdmin => (
   acknowledged_by: null,
   acknowledged_at: null,
   ...overrides,
+});
+
+describe('alertas por torre', () => {
+  it('matchesAlertTower: null = todo, common = sin torre, id = esa torre', () => {
+    expect(matchesAlertTower(alert('a', { tower_id: 't1' }), null)).toBe(true);
+    expect(matchesAlertTower(alert('a', { tower_id: 't1' }), 't1')).toBe(true);
+    expect(matchesAlertTower(alert('a', { tower_id: 't2' }), 't1')).toBe(false);
+    expect(matchesAlertTower(alert('a', { tower_id: null }), 'common')).toBe(true);
+    expect(matchesAlertTower(alert('a'), 'common')).toBe(true);
+    expect(matchesAlertTower(alert('a', { tower_id: 't1' }), 'common')).toBe(false);
+  });
+
+  it('no inserta una alerta de Torre 2 en la lista filtrada por Torre 1, pero sí en la del conjunto', () => {
+    const queryClient = new QueryClient();
+    const empty = { count: 0, data: [] };
+    queryClient.setQueryData(queryKeys.alerts.list('ADMIN', {}, 't1'), empty);
+    queryClient.setQueryData(queryKeys.alerts.list('ADMIN', {}, null), empty);
+    queryClient.setQueryData(queryKeys.alerts.list('ADMIN', {}, 'common'), empty);
+
+    applyAlertToCache(queryClient, 'ADMIN', alert('x', { tower_id: 't2' }));
+
+    const ids = (tower: string | null) =>
+      (queryClient.getQueryData<AlertListAdmin>(queryKeys.alerts.list('ADMIN', {}, tower))?.data ?? []).map((a) => a.alert_id);
+    expect(ids('t1')).toEqual([]);
+    expect(ids(null)).toEqual(['x']);
+    expect(ids('common')).toEqual([]);
+  });
+
+  it('una alerta de zonas comunes entra en la lista common y no en la de una torre', () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(queryKeys.alerts.list('ADMIN', {}, 't1'), { count: 0, data: [] });
+    queryClient.setQueryData(queryKeys.alerts.list('ADMIN', {}, 'common'), { count: 0, data: [] });
+    applyAlertToCache(queryClient, 'ADMIN', alert('y', { tower_id: null }));
+    expect(queryClient.getQueryData<AlertListAdmin>(queryKeys.alerts.list('ADMIN', {}, 'common'))?.data).toHaveLength(1);
+    expect(queryClient.getQueryData<AlertListAdmin>(queryKeys.alerts.list('ADMIN', {}, 't1'))?.data).toHaveLength(0);
+  });
 });
 
 describe('upsertAlertList', () => {

@@ -1,19 +1,31 @@
-import type { AlertFilters, MaintenanceStatus, Role } from '@gd/api';
+import type { AlertFilters, MaintenanceStatus, Role, TowerScope } from '@gd/api';
+
+/**
+ * La torre va siempre al final de la clave: `undefined` devuelve el prefijo (para invalidar
+ * todas las torres a la vez), `null` es el conjunto completo ('all') y un string es esa torre
+ * o 'common'.
+ */
+const withTower = <K extends readonly unknown[]>(prefix: K, tower: TowerScope | undefined) =>
+  (tower === undefined ? prefix : ([...prefix, tower ?? 'all'] as const)) as readonly unknown[];
 
 export const queryKeys = {
   all: ['gd'] as const,
   dashboard: {
-    general: () => ['gd', 'dashboard', 'general'] as const,
-    structural: () => ['gd', 'dashboard', 'structural'] as const,
-    consumption: () => ['gd', 'dashboard', 'consumption'] as const,
-    comfort: (role: Role) => ['gd', 'dashboard', 'comfort', role] as const,
+    general: (tower?: TowerScope) => withTower(['gd', 'dashboard', 'general'] as const, tower),
+    structural: (tower?: TowerScope) => withTower(['gd', 'dashboard', 'structural'] as const, tower),
+    consumption: (tower?: TowerScope) => withTower(['gd', 'dashboard', 'consumption'] as const, tower),
+    comfort: (role: Role, tower?: TowerScope) => withTower(['gd', 'dashboard', 'comfort', role] as const, tower),
   },
   alerts: {
     all: () => ['gd', 'alerts'] as const,
-    list: (role: Role, filters: AlertFilters) => ['gd', 'alerts', role, filters] as const,
+    list: (role: Role, filters: AlertFilters, tower: TowerScope = null) =>
+      ['gd', 'alerts', role, filters, tower ?? 'all'] as const,
   },
   sensors: {
-    list: () => ['gd', 'sensors'] as const,
+    list: (tower?: TowerScope) => withTower(['gd', 'sensors'] as const, tower),
+  },
+  towers: {
+    list: () => ['gd', 'towers'] as const,
   },
   /** Raíz propia: invalidar la lista de sensores no debe volver a pedir las lecturas. */
   readings: {
@@ -22,7 +34,8 @@ export const queryKeys = {
   },
   maintenance: {
     all: () => ['gd', 'maintenance'] as const,
-    list: (status?: MaintenanceStatus) => ['gd', 'maintenance', status ?? 'ALL'] as const,
+    list: (status?: MaintenanceStatus, tower: TowerScope = null) =>
+      ['gd', 'maintenance', status ?? 'ALL', tower ?? 'all'] as const,
   },
   files: {
     protected: (url: string) => ['gd', 'file', url] as const,

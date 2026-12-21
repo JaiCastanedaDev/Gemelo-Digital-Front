@@ -25,7 +25,15 @@ describe('hooks de mantenimiento', () => {
     const { wrapper } = setup({ maintenance: { list } });
     const { result } = renderHook(() => useMaintenance('PENDING'), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(list).toHaveBeenCalledWith('PENDING', expect.anything());
+    expect(list).toHaveBeenCalledWith('PENDING', expect.anything(), null);
+  });
+
+  it('pasa la torre al endpoint', async () => {
+    const list = vi.fn(async () => [task]);
+    const { wrapper } = setup({ maintenance: { list } });
+    const { result } = renderHook(() => useMaintenance(undefined, { tower: 't1' }), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(list).toHaveBeenCalledWith(undefined, expect.anything(), 't1');
   });
 
   it('crear y completar invalidan todas las listas de mantenimiento', async () => {

@@ -103,6 +103,15 @@ describe('useAckAlert', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.alerts.all() });
   });
 
+  it('al terminar invalida también las torres', async () => {
+    const { client, wrapper } = setup(async () => ({ ...pendingAlert, acknowledged: true }));
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const { result } = renderHook(() => useAckAlert(), { wrapper });
+    act(() => result.current.mutate(pendingAlert.alert_id));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.towers.list() });
+  });
+
   it('al terminar invalida también sensores y el dashboard estructural', async () => {
     const { client, wrapper } = setup(async () => ({ ...pendingAlert, acknowledged: true }));
     const invalidate = vi.spyOn(client, 'invalidateQueries');

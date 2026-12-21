@@ -1,4 +1,4 @@
-import { ApiError, type MaintenanceStatus, type MaintenanceTask } from '@gd/api';
+import { ApiError, type MaintenanceStatus, type MaintenanceTask, type TowerScope } from '@gd/api';
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query';
 import { useApi } from './ApiContext';
 import { POLL_INTERVALS_MS } from './intervals';
@@ -6,18 +6,19 @@ import { queryKeys } from './keys';
 
 export function useMaintenance(
   status?: MaintenanceStatus,
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; tower?: TowerScope } = {},
 ): UseQueryResult<MaintenanceTask[]> {
   const api = useApi();
+  const tower = options.tower ?? null;
   return useQuery({
-    queryKey: queryKeys.maintenance.list(status),
-    queryFn: ({ signal }) => api.maintenance.list(status, signal),
+    queryKey: queryKeys.maintenance.list(status, tower),
+    queryFn: ({ signal }) => api.maintenance.list(status, signal, tower),
     refetchInterval: POLL_INTERVALS_MS.maintenance,
     enabled: options.enabled ?? true,
   });
 }
 
-export function useCreateTask(): UseMutationResult<MaintenanceTask, unknown, { description: string; due_date?: string | null }> {
+export function useCreateTask(): UseMutationResult<MaintenanceTask, unknown, { description: string; due_date?: string | null; tower_id?: string | null }> {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({

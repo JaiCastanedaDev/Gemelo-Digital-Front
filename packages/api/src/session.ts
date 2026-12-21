@@ -68,12 +68,38 @@ export function decodeClaims(accessToken: string): SessionClaims {
   return claimsSchema.parse(decodeJwtPayload(accessToken));
 }
 
+/** Aviso de rotación: quien tenga `prev` como refresh token debe adoptar `tokens`. */
+export interface SessionRotation {
+  prev: string;
+  tokens: TokenPayload;
+}
+
+/**
+ * Canal entre pestañas del mismo origen (la app inyecta BroadcastChannel). Una pestaña duplicada hereda el refresh token
+ * por `sessionStorage`; sin este aviso, la primera que lo rota deja a la otra con un token revocado y, al usarlo, el
+ * backend revoca la familia entera y cierra la sesión en ambas.
+ */
+export interface SessionSync {
+  publish(rotation: SessionRotation): void;
+  /** Recibe mensajes sin validar: el gestor los comprueba antes de usarlos. */
+  subscribe(listener: (message: unknown) => void): () => void;
+}
+
 export interface SessionManagerOptions {
   baseUrl: string;
   store: TokenStore;
   fetch?: typeof fetch;
   scheduler?: Scheduler;
+  sync?: SessionSync;
 }
+
+/** Espera antes de reintentar un refresh programado que falló sin respuesta útil (red caída, 5xx). */
+export const REFRESH_RETRY_MS = 15_000;
+
+const rotationSchema = z.object({
+  prev: z.string().min(1),
+  tokens: z.object({ access_token: z.string(), refresh_token: z.string(), expires_in: z.number().positive() }),
+});
 
 export interface SessionManager {
   getAccessToken(): string | null;
@@ -86,7 +112,7 @@ export interface SessionManager {
   subscribe(listener: SessionListener): () => void;
 }
 
-interface TokenPayload {
+export interface TokenPayload {
   access_token: string;
   refresh_token: string;
   expires_in: number;
@@ -142,12 +168,37 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
     lastSub = claims.sub;
     expired = false;
     cancelTimer();
-    timer = scheduler.setTimeout(() => {
-      refresh().catch(() => {});
-    }, refreshDelayMs(tokens.expires_in));
+    timer = scheduler.setTimeout(scheduledRefresh, refreshDelayMs(tokens.expires_in));
     emit();
     return session;
   }
+
+  /**
+   * Refresh programado. Si falla sin cerrar la sesión (red caída, 5xx) se reintenta pronto: con la respuesta perdida, el
+   * backend ya rotó el token y solo acepta el anterior durante su ventana de gracia.
+   */
+  function scheduledRefresh() {
+    timer = null;
+    refresh()
+      .catch(() => false)
+      .then((ok) => {
+        // timer !== null: otra vía (login, adopción desde otra pestaña) ya programó el siguiente.
+        if (!ok && session && timer === null) timer = scheduler.setTimeout(scheduledRefresh, REFRESH_RETRY_MS);
+      });
+  }
+
+  options.sync?.subscribe((message) => {
+    const parsed = rotationSchema.safeParse(message);
+    if (!parsed.success) return;
+    // Solo la pestaña que aún tiene el token que se rotó lo reemplaza; un refresh propio en vuelo con ese token se
+    // descarta solo (superseded) al cambiar el token del store.
+    if (store.getRefreshToken() !== parsed.data.prev) return;
+    try {
+      apply(parsed.data.tokens, null);
+    } catch {
+      // JWT ilegible: se ignora el aviso y la pestaña sigue con su token.
+    }
+  });
 
   function clear(reason: SessionEndReason) {
     epoch++;
@@ -183,6 +234,10 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
       const data = refreshResponseSchema.parse(await response.json());
       if (superseded()) return false;
       apply(data, data.user ?? null);
+      options.sync?.publish({
+        prev: refreshToken,
+        tokens: { access_token: data.access_token, refresh_token: data.refresh_token, expires_in: data.expires_in },
+      });
       return true;
     } catch {
       // Cuerpo no JSON, campos faltantes o JWT ilegible: se trata como un refresh rechazado.
@@ -225,11 +280,12 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
     async restore() {
       if (session) return session;
       try {
-        const ok = await refresh();
-        return ok ? session : null;
+        await refresh();
       } catch {
-        return null;
+        // la sesión sigue como esté
       }
+      // También si el refresh propio se descartó porque otra pestaña rotó el mismo token y este se adoptó.
+      return session;
     },
 
     refresh,

@@ -1,8 +1,9 @@
 import { maintenanceStatusSchema, type MaintenanceTask } from '@gd/api';
-import { EVIDENCE_TYPES, MAX_EVIDENCE_BYTES, bogotaDayStart, validateDescription } from '@gd/domain';
+import { EVIDENCE_TYPES, MAX_EVIDENCE_BYTES, validateDescription } from '@gd/domain';
 import { HttpResponse, http } from 'msw';
 import { authenticate, errorResponse, requireRole } from '../auth';
 import { db } from '../db';
+import { parseInstant } from '../instant';
 import { readEvidence } from '../multipart';
 
 function admin(request: Request) {
@@ -41,9 +42,10 @@ export const maintenanceHandlers = [
     if (validateDescription(description) === 'corta') {
       details.push({ path: 'description', message: 'La descripción debe tener al menos 3 caracteres' });
     }
-    const dueDate = body?.due_date ?? null;
-    if (dueDate !== null && (typeof dueDate !== 'string' || bogotaDayStart(dueDate) === null)) {
-      details.push({ path: 'due_date', message: 'La fecha debe tener el formato AAAA-MM-DD' });
+    // Igual que el backend real (`z.string().datetime().optional()`): ausente o instante UTC; null o un día suelto → 422.
+    const dueDate = body?.due_date;
+    if (dueDate !== undefined && (typeof dueDate !== 'string' || parseInstant(dueDate) === null)) {
+      details.push({ path: 'due_date', message: 'La fecha debe ser un instante ISO-8601 en UTC' });
     }
     if (details.length > 0) return errorResponse(422, 'VALIDATION_ERROR', 'Datos inválidos', details);
     const task: MaintenanceTask = {

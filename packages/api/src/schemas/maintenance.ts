@@ -7,6 +7,7 @@ export type MaintenanceStatus = z.infer<typeof maintenanceStatusSchema>;
 export const maintenanceTaskSchema = z.object({
   id: idSchema,
   description: z.string(),
+  tower_id: z.string().nullish(),
   status: maintenanceStatusSchema,
   due_date: z.string().nullish(),
   completed_at: z.string().nullish(),

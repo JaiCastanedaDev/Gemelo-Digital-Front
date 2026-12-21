@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from './errors';
-import { MemoryTokenStore, createSessionManager, refreshDelayMs, type Scheduler } from './session';
+import {
+  MemoryTokenStore,
+  REFRESH_RETRY_MS,
+  createSessionManager,
+  refreshDelayMs,
+  type Scheduler,
+  type SessionRotation,
+  type SessionSync,
+} from './session';
 import { makeFakeJwt } from './testing';
 
 class FakeScheduler implements Scheduler {
@@ -364,5 +372,127 @@ describe('respuestas de refresh malformadas', () => {
     await manager.login('admin@demo.co', 'x');
     expect(scheduler.tasks.map((t) => t.ms)).toEqual([2_147_483_647]);
     expect(fetchMock.mock.calls.filter(([u]) => String(u).endsWith('/auth/refresh'))).toHaveLength(0);
+  });
+});
+
+/** Bus en memoria que imita BroadcastChannel: entrega a todas las pestañas menos a la emisora, de forma asíncrona. */
+function fakeChannel() {
+  const tabs = new Set<(message: unknown) => void>();
+  return () => {
+    let mine: ((message: unknown) => void) | null = null;
+    const sync: SessionSync = {
+      publish: (rotation) => {
+        for (const deliver of [...tabs]) if (deliver !== mine) queueMicrotask(() => deliver(structuredClone(rotation)));
+      },
+      subscribe: (listener) => {
+        mine = listener;
+        tabs.add(listener);
+        return () => tabs.delete(listener);
+      },
+    };
+    return sync;
+  };
+}
+
+describe('sincronización entre pestañas (pestaña duplicada)', () => {
+  function tab(
+    join: () => SessionSync,
+    handler: (url: string, body: Record<string, unknown>) => Response | Promise<Response>,
+  ) {
+    const store = new MemoryTokenStore();
+    const scheduler = new FakeScheduler();
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+      handler(String(input), JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>),
+    );
+    const manager = createSessionManager({
+      baseUrl: 'http://api.test',
+      store,
+      scheduler,
+      fetch: fetchMock as unknown as typeof fetch,
+      sync: join(),
+    });
+    return { manager, store, scheduler, fetchMock };
+  }
+
+  it('la pestaña que conserva el token rotado por otra adopta el nuevo en vez de usar uno revocado', async () => {
+    const join = fakeChannel();
+    let n = 1;
+    const backend = (url: string) => (url.endsWith('/auth/login') ? json(200, { ...tokens(1), user }) : json(200, tokens(++n)));
+    const original = tab(join, backend);
+    await original.manager.login('admin@demo.co', 'x');
+
+    // "Duplicar pestaña": la copia hereda el sessionStorage (r-1) y restaura rotándolo.
+    const copia = tab(join, backend);
+    copia.store.setRefreshToken(original.store.getRefreshToken());
+    await copia.manager.restore();
+    expect(copia.store.getRefreshToken()).toBe('r-2');
+
+    await vi.waitFor(() => expect(original.store.getRefreshToken()).toBe('r-2'));
+    expect(original.manager.getAccessToken()).toBe(copia.manager.getAccessToken());
+    expect(original.fetchMock.mock.calls.filter(([u]) => String(u).endsWith('/auth/refresh'))).toHaveLength(0);
+  });
+
+  it('ignora avisos de otro token y mensajes fuera de forma', async () => {
+    const join = fakeChannel();
+    const original = tab(join, () => json(200, { ...tokens(1), user }));
+    await original.manager.login('admin@demo.co', 'x');
+    const intrusa = join();
+    intrusa.subscribe(() => {});
+    intrusa.publish({ prev: 'r-otro', tokens: tokens(9) });
+    intrusa.publish({ prev: 'r-1' } as unknown as SessionRotation);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(original.store.getRefreshToken()).toBe('r-1');
+  });
+
+  it('un refresh propio en vuelo con el token ya rotado por otra pestaña se descarta y la sesión sigue', async () => {
+    const join = fakeChannel();
+    let release!: (response: Response) => void;
+    const original = tab(join, (url) =>
+      url.endsWith('/auth/login')
+        ? json(200, { ...tokens(1), user })
+        : new Promise<Response>((resolve) => {
+            release = resolve;
+          }),
+    );
+    await original.manager.login('admin@demo.co', 'x');
+    const enVuelo = original.manager.refresh();
+
+    const otra = join();
+    otra.subscribe(() => {});
+    otra.publish({ prev: 'r-1', tokens: tokens(2) });
+    await vi.waitFor(() => expect(original.store.getRefreshToken()).toBe('r-2'));
+
+    release(json(200, tokens(3)));
+    await expect(enVuelo).resolves.toBe(false);
+    expect(original.store.getRefreshToken()).toBe('r-2');
+    expect(original.manager.getSession()).not.toBeNull();
+  });
+});
+
+describe('reintento del refresh programado', () => {
+  it('si falla por red, reintenta a los REFRESH_RETRY_MS y recupera la sesión', async () => {
+    let fail = true;
+    const { manager, scheduler, store } = setup((url) => {
+      if (url.endsWith('/auth/login')) return json(200, { ...tokens(1), user });
+      if (fail) throw new TypeError('Failed to fetch');
+      return json(200, tokens(2));
+    });
+    await manager.login('admin@demo.co', 'x');
+    scheduler.runAll();
+    await vi.waitFor(() => expect(scheduler.tasks.map((t) => t.ms)).toEqual([REFRESH_RETRY_MS]));
+    fail = false;
+    scheduler.runAll();
+    await vi.waitFor(() => expect(store.getRefreshToken()).toBe('r-2'));
+  });
+
+  it('no reintenta si el refresh cerró la sesión (401)', async () => {
+    const { manager, scheduler } = setup((url) =>
+      url.endsWith('/auth/login') ? json(200, { ...tokens(1), user }) : json(401, { error: { code: 'UNAUTHORIZED', message: 'x' } }),
+    );
+    await manager.login('admin@demo.co', 'x');
+    scheduler.runAll();
+    await vi.waitFor(() => expect(manager.getSession()).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(scheduler.tasks).toEqual([]);
   });
 });

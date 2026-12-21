@@ -40,7 +40,7 @@ describe('página de reportes', () => {
     expect(card.getByRole('radio', { name: 'Últimos 30 días' })).toBeChecked();
     await userEvent.click(card.getByRole('button', { name: 'Generar PDF' }));
     await waitFor(() => expect(downloads).toEqual([{ name: 'salud-estructural_2026-09-06_2026-10-06.pdf', type: 'application/pdf' }]));
-    expect(requested).toEqual(['?desde=2026-09-06&hasta=2026-10-06']);
+    expect(requested).toEqual(['?desde=2026-09-06T05%3A00%3A00.000Z&hasta=2026-10-07T04%3A59%3A59.999Z']);
     expect(card.getByRole('status')).toHaveTextContent('Reporte descargado: salud-estructural_2026-09-06_2026-10-06.pdf');
   });
 
@@ -126,7 +126,8 @@ describe('página de reportes', () => {
     await userEvent.click(card.getByRole('radio', { name: 'Últimos 7 días' }));
     await userEvent.click(card.getByRole('button', { name: 'Reintentar' }));
     await waitFor(() => expect(downloads).toHaveLength(1));
-    expect(requested).toEqual(['?desde=2026-09-06&hasta=2026-10-06', '?desde=2026-09-06&hasta=2026-10-06']);
+    const query = '?desde=2026-09-06T05%3A00%3A00.000Z&hasta=2026-10-07T04%3A59%3A59.999Z';
+    expect(requested).toEqual([query, query]);
     expect(downloads[0]?.name).toBe('salud-estructural_2026-09-06_2026-10-06.pdf');
   });
 

@@ -7,6 +7,7 @@ import { config } from './app/config';
 import { AppRoutes } from './app/routes';
 import { createServices, type RealtimeFactory } from './app/services';
 import { SessionStorageTokenStore, getSessionStorage } from './app/session/SessionStorageTokenStore';
+import { createBroadcastSessionSync } from './app/session/broadcastSessionSync';
 import './ui/tokens.css';
 
 async function start() {
@@ -22,6 +23,7 @@ async function start() {
   const services = createServices({
     baseUrl: config.apiBaseUrl,
     store: new SessionStorageTokenStore(getSessionStorage()),
+    sessionSync: createBroadcastSessionSync(),
     validation: config.validation,
     onContractDrift: (drift) => console.warn('[contrato] respuesta fuera de contrato', drift),
     realtimeUrl: config.realtimeUrl,

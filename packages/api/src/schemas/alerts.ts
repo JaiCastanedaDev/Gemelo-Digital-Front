@@ -6,6 +6,8 @@ export const alertResidenteSchema = z.object({
   alert_id: z.string(),
   building_id: idSchema,
   sensor_id: z.string(),
+  tower_id: z.string().nullish(),
+  floor_id: z.string().nullish(),
   level: alertLevelSchema,
   category: z.string(),
   message: z.string(),

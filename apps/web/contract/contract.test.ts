@@ -114,7 +114,7 @@ describe.skipIf(!enabled)('contrato con el backend real', () => {
 
   it('el reporte estructural es un PDF', async () => {
     const { session } = await client(ADMIN);
-    const response = await raw('/reports/structural_health?desde=2026-09-01&hasta=2026-10-01', session.getAccessToken());
+    const response = await raw('/reports/structural_health?desde=2026-09-01T05:00:00.000Z&hasta=2026-10-01T04:59:59.999Z', session.getAccessToken());
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('application/pdf');
     expect(new TextDecoder().decode((await response.arrayBuffer()).slice(0, 5))).toBe('%PDF-');

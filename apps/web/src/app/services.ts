@@ -8,6 +8,7 @@ import {
   type ContractDrift,
   type Role,
   type SessionManager,
+  type SessionSync,
   type TokenStore,
   type ValidationMode,
 } from '@gd/api';
@@ -32,6 +33,8 @@ export interface Services {
 export interface ServicesOptions {
   baseUrl: string;
   store: TokenStore;
+  /** Sincroniza las rotaciones del refresh token entre pestañas (pestaña duplicada). */
+  sessionSync?: SessionSync;
   validation: ValidationMode;
   onContractDrift?: (drift: ContractDrift) => void;
   queryClient?: QueryClient;
@@ -77,7 +80,7 @@ function defaultRealtimeFactory(url: string | undefined, onInvalidPayload: (payl
 }
 
 export function createServices(options: ServicesOptions): Services {
-  const session = createSessionManager({ baseUrl: options.baseUrl, store: options.store });
+  const session = createSessionManager({ baseUrl: options.baseUrl, store: options.store, sync: options.sessionSync });
   const http = createHttpClient({
     baseUrl: options.baseUrl,
     getAccessToken: () => session.getAccessToken(),

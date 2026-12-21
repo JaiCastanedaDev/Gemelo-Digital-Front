@@ -30,8 +30,9 @@ describe('mock de mantenimiento', () => {
     expect(created).toMatchObject({
       status: 'PENDING',
       description: 'Revisar bomba',
-      due_date: '2026-12-01',
+      due_date: '2026-12-02T04:59:59.999Z',
     });
+    expect(await api.maintenance.create({ description: 'Sin fecha', due_date: null })).toMatchObject({ due_date: null });
     await expect(api.maintenance.create({ description: ' a ' })).rejects.toMatchObject({
       status: 422,
       fieldErrors: [{ path: 'description', message: 'La descripción debe tener al menos 3 caracteres' }],
@@ -150,6 +151,18 @@ describe('contrato HTTP crudo del mock', () => {
     expect(await api.maintenance.complete('mt-0001', png())).toMatchObject({ status: 'DONE' });
   });
 
+  it('crear con due_date null o un día suelto responde 422, como el backend real', async () => {
+    const token = await tokenAdmin();
+    for (const due_date of [null, '2026-12-01']) {
+      const res = await fetch('http://localhost/api/v1/maintenance', {
+        method: 'POST',
+        headers: { ...auth(token), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description: 'Tarea', due_date }),
+      });
+      expect(res.status).toBe(422);
+    }
+  });
+
   it('un ?status= inválido responde 422', async () => {
     const res = await fetch('http://localhost/api/v1/maintenance?status=NOPE', {
       headers: auth(await tokenAdmin()),
@@ -166,10 +179,11 @@ describe('contrato HTTP crudo del mock', () => {
   it('el reporte con un solo límite o un rango inválido responde 422', async () => {
     const token = await tokenAdmin();
     const queries = [
-      '?desde=2026-09-01',
-      '?hasta=2026-10-01',
-      '?desde=hoy&hasta=2026-10-01',
-      '?desde=2026-10-01&hasta=2026-10-01',
+      '?desde=2026-09-01T05:00:00.000Z',
+      '?hasta=2026-10-01T04:59:59.999Z',
+      '?desde=hoy&hasta=2026-10-01T04:59:59.999Z',
+      '?desde=2026-09-01&hasta=2026-10-01',
+      '?desde=2026-10-01T05:00:00.000Z&hasta=2026-10-01T05:00:00.000Z',
     ];
     for (const query of queries) {
       const res = await fetch(`http://localhost/api/v1/reports/structural_health${query}`, {

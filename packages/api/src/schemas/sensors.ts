@@ -7,6 +7,8 @@ export const sensorSchema = z.object({
   sensor_type: z.string(),
   category: sensorCategorySchema,
   zone: z.string(),
+  tower_id: z.string().nullish(),
+  floor_id: z.string().nullish(),
   unit: z.string().nullable(),
   status: z.string(),
   last_values: z.record(z.string(), z.number().nullable()).nullable(),
@@ -28,3 +30,23 @@ export const readingSchema = z.object({
 export type Reading = z.infer<typeof readingSchema>;
 
 export const readingListSchema = listOf(readingSchema);
+
+/**
+ * Una página del histórico. El backend pagina (`has_more` + `next_desde`) en vez de truncar; un arreglo plano o un
+ * objeto sin esos campos se trata como página única.
+ */
+export const readingPageSchema = z
+  .union([
+    z.array(readingSchema),
+    z.object({
+      data: z.array(readingSchema),
+      has_more: z.boolean().optional(),
+      next_desde: z.string().nullish(),
+    }),
+  ])
+  .transform((value) =>
+    Array.isArray(value)
+      ? { data: value, next: null }
+      : { data: value.data, next: value.has_more && value.next_desde ? value.next_desde : null },
+  );
+export type ReadingPage = z.output<typeof readingPageSchema>;

@@ -6,7 +6,7 @@ test('escenario crítico: banner, puntaje y enlace a la alerta en 1 clic', async
   await expectHome(page);
   const banner = page.getByRole('region', { name: 'Alertas críticas sin revisar' });
   await expect(banner).toContainText('1 alerta crítica sin revisar');
-  const health = page.getByRole('region', { name: 'Salud del edificio' });
+  const health = page.getByRole('region', { name: /^Estado general/ });
   await expect(health).toContainText('56');
   await expect(health).toContainText('Requiere atención');
   await banner.getByRole('link', { name: 'Ver alerta' }).click();
@@ -15,7 +15,7 @@ test('escenario crítico: banner, puntaje y enlace a la alerta en 1 clic', async
 
 test('escenario vacío: edificio sin alertas', async ({ page }) => {
   await login(page, ADMIN, 'Demo1234!', '/login?escenario=vacio');
-  const health = page.getByRole('region', { name: 'Salud del edificio' });
+  const health = page.getByRole('region', { name: /^Estado general/ });
   await expect(health).toContainText('100');
-  await expect(health).toContainText('Sin alertas abiertas ni sensores sin datos.');
+  await expect(health).toContainText('Buen estado');
 });

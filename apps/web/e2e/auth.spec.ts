@@ -21,6 +21,7 @@ test('el residente no ve secciones de administración y recibe "sin permiso"', a
   await login(page, RESIDENTE);
   await expectHome(page);
   const nav = page.getByRole('navigation', { name: 'Secciones' });
+  await nav.getByText('Más').click();
   await expect(nav.getByRole('link', { name: 'Calidad del aire' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Sensores' })).toHaveCount(0);
   await page.goto('/sensores');
@@ -52,7 +53,7 @@ test('si la sesión expira aparece el modal y se recupera sin perder la pantalla
   await login(page, ADMIN);
   await expectHome(page);
   // Esperar al primer dato real: así no hay una consulta en vuelo con el token vigente y el sondeo de 30 s ya está armado.
-  await expect(page.getByRole('region', { name: 'Salud del edificio' })).toContainText('/100');
+  await expect(page.getByRole('region', { name: /^Estado general/ })).toContainText('Índice de salud de 0 a 100');
   await page.evaluate(() => {
     window.__gdMocks?.expireAccessTokens();
     window.__gdMocks?.revokeRefreshTokens();
@@ -70,7 +71,7 @@ test('el modal de re-login queda por encima de las notificaciones críticas', as
   await page.clock.install();
   await login(page, ADMIN);
   await expectHome(page);
-  await expect(page.getByRole('region', { name: 'Salud del edificio' })).toContainText('/100');
+  await expect(page.getByRole('region', { name: /^Estado general/ })).toContainText('Índice de salud de 0 a 100');
   await waitForAppData(page);
   await page.evaluate(() => window.__gdMocks?.emitAlert('CRITICAL'));
   await expect(page.locator('section[aria-label="Notificaciones"]').getByRole('alert')).toContainText('Alerta crítica');

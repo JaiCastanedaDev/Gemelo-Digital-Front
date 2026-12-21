@@ -14,7 +14,7 @@ test('login sin violaciones WCAG AA', async ({ page }) => {
 test('home en escenario crítico sin violaciones WCAG AA', async ({ page }) => {
   await login(page, ADMIN, 'Demo1234!', '/login?escenario=critico');
   await expectHome(page);
-  await expect(page.getByRole('region', { name: 'Salud del edificio' })).toContainText('56');
+  await expect(page.getByRole('region', { name: /^Estado general/ })).toContainText('56');
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(results.violations).toEqual([]);
 });

@@ -2,7 +2,7 @@ import type { MaintenanceTask } from '@gd/api';
 import { sortTasks } from '@gd/domain';
 import { useMaintenance } from '@gd/query';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Button } from '../../ui/Button';
 import { DataState } from '../../ui/DataState';
 import { useMediaQuery } from '../../ui/useMediaQuery';
@@ -74,6 +74,9 @@ export function MaintenancePage() {
     <div className={styles.page}>
       <header className={styles.toolbar}>
         <h1>Mantenimiento</h1>
+        <Link className={styles.reportLink} to="/reportes">
+          Descargar reporte mensual
+        </Link>
         {wide ? (
           <Button onClick={() => setParams(withMaintenanceView(params, { creating: true }))}>Nueva tarea</Button>
         ) : (

@@ -8,7 +8,9 @@ test('tabla de sensores → detalle con serie, rango y tabla alternativa', async
   await login(page, ADMIN);
   await expectHome(page);
   await waitForAppData(page);
-  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Sensores' }).click();
+  const nav = page.getByRole('navigation', { name: 'Secciones' });
+  await nav.getByText('Más').click();
+  await nav.getByRole('link', { name: 'Sensores' }).click();
   const table = page.getByRole('table', { name: 'Sensores (22)' });
   await expect(table).toBeVisible();
   await table.getByRole('link', { name: 'Medidor acueducto principal' }).click();

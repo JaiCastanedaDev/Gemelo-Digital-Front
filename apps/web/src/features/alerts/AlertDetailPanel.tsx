@@ -1,5 +1,7 @@
 import { ContractDriftError, isAdminAlert, type AlertResidente, type Role } from '@gd/api';
 import { formatDateTime, formatNumber } from '@gd/domain';
+import { twinLink } from '../twin3d/twinLink';
+import { useSelectedTower } from '../towers/TowerProvider';
 import { useAckAlert, useAlerts } from '@gd/query';
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -21,6 +23,7 @@ interface AlertDetailPanelProps {
 export function AlertDetailPanel({ alertId, role, onClose }: AlertDetailPanelProps) {
   const all = useAlerts(role, {});
   const ack = useAckAlert();
+  const { towers } = useSelectedTower();
   const { dismiss, show } = useToasts();
   const [confirming, setConfirming] = useState(false);
   const [ackError, setAckError] = useState<string | null>(null);
@@ -143,7 +146,7 @@ export function AlertDetailPanel({ alertId, role, onClose }: AlertDetailPanelPro
                 </Button>
               )}
               <Link to={`/sensores?sensor=${encodeURIComponent(alert.sensor_id)}`}>Ver sensor</Link>
-              <Link to={`/gemelo?sensor=${encodeURIComponent(alert.sensor_id)}`}>Ver en 3D</Link>
+              <Link to={twinLink(alert.sensor_id, alert.tower_id, towers.length > 0)}>Ver en 3D</Link>
               <Link
                 to={`/mantenimiento?nueva=1&descripcion=${encodeURIComponent(
                   `Revisar sensor ${alert.sensor_id} – alerta ${alert.alert_id}`,

@@ -1,3 +1,5 @@
+import { twinLink } from '../twin3d/twinLink';
+import { useSelectedTower } from '../towers/TowerProvider';
 import type { Sensor } from '@gd/api';
 import { formatDateTime, formatNumber, formatRelative, type RangeKey } from '@gd/domain';
 
@@ -24,6 +26,7 @@ interface SensorDetailPanelProps {
 }
 
 export function SensorDetailPanel({ sensorId, range, onRangeChange, onClose, renderExtra }: SensorDetailPanelProps) {
+  const { towers } = useSelectedTower();
   const { sensors, alerts, alertsState, statuses, now, retryAlerts } = useSensorStatuses();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const sensor = sensors.data?.data.find((s) => s.sensor_id === sensorId);
@@ -127,7 +130,7 @@ export function SensorDetailPanel({ sensorId, range, onRangeChange, onClose, ren
           </section>
 
           <div className={styles.actions}>
-            <Link to={`/gemelo?sensor=${encodeURIComponent(sensor.sensor_id)}`}>Ver en 3D</Link>
+            <Link to={twinLink(sensor.sensor_id, sensor.tower_id, towers.length > 0)}>Ver en 3D</Link>
           </div>
         </>
       )}

@@ -77,11 +77,11 @@ test('los filtros viven en la URL', async ({ page }) => {
   await login(page, ADMIN, PASSWORD, '/login?escenario=critico');
   await expectHome(page);
   await page.goto('/alertas');
-  await page.getByLabel('Nivel').selectOption('WARNING');
+  await page.getByRole('combobox', { name: /^Nivel/ }).selectOption('WARNING');
   await expect(page).toHaveURL(/\/alertas\?nivel=WARNING$/);
   const rows = page.getByRole('list', { name: 'Alertas' }).getByRole('link');
   await expect(rows.first()).toContainText('Advertencia');
   await expect(rows.filter({ hasNotText: 'Advertencia' })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByLabel('Nivel')).toHaveValue('WARNING');
+  await expect(page.getByRole('combobox', { name: /^Nivel/ })).toHaveValue('WARNING');
 });

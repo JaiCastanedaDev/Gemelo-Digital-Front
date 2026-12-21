@@ -19,6 +19,7 @@
     "e2e": "pnpm prepare:3d && playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
     "@gd/api": "workspace:*",
     "@gd/domain": "workspace:*",
     "@gd/query": "workspace:*",

@@ -34,7 +34,7 @@ export function TaskList({ tasks, now, label, canAct, onComplete, onViewEvidence
               <p className={styles.description}>{task.description}</p>
               {showTower && (
                 <p className={styles.meta}>
-                  <span className={styles.badge}>{nameOf(task.tower_id)}</span>
+                  <span className={styles.towerTag}>{nameOf(task.tower_id)}</span>
                 </p>
               )}
               {overdue && (

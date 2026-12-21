@@ -6,6 +6,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
+    reducedMotion: 'reduce',
     baseURL: 'http://localhost:5173',
     locale: 'es-CO',
     timezoneId: 'America/Bogota',

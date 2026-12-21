@@ -1,4 +1,4 @@
-import type { AlertResidente, Role } from '@gd/api';
+import type { AlertResidente, Role, TowersResponse } from '@gd/api';
 import { applyAlertToCache, queryKeys } from '@gd/query';
 import type { RealtimeClient, RealtimeStatus } from '@gd/realtime';
 import { useQueryClient } from '@tanstack/react-query';
@@ -50,7 +50,9 @@ export function RealtimeProvider({ createRealtime, sound, children }: RealtimePr
       void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.structural() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.sensors.list() });
       if (alert.level === 'INFO') return; // el backend no las emite; si llegan, solo se cachean
-      show(alertToast(alert));
+      const towers = queryClient.getQueryData<TowersResponse>(queryKeys.towers.list())?.towers ?? [];
+      const nameOf = (id: string | null | undefined) => towers.find((t) => t.tower_id === id)?.name ?? 'Zonas comunes';
+      show(alertToast(alert, towers.length > 0 ? nameOf : undefined));
       notifyTitle(alert.level);
       if (alert.level === 'CRITICAL') {
         void alertSound.play().then((result) => setSoundBlocked(result === 'blocked'));

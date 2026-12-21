@@ -69,6 +69,7 @@
 }
 .banner h2 { margin: 0; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: var(--space-2); }
 .banner p { margin: var(--space-1) 0 0; }
+.bannerPush { font-size: 12px; font-weight: 700; opacity: 0.85; }
 .severityIcon[data-severity='CRITICAL'] { color: var(--status-critical-bg); display: inline-flex; }
 .bannerLink {
   min-height: 44px;

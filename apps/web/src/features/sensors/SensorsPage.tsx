@@ -14,6 +14,7 @@ import { useSensorSelection } from './useSensorSelection';
 import { SensorStatusBadge } from './StatusParts';
 import { useSensorStatuses } from './useSensorStatuses';
 import { ZoneDensityCard } from './ZoneDensityCard';
+import { useSelectedTower } from '../towers/TowerProvider';
 
 interface Row {
   sensor: Sensor;
@@ -29,7 +30,8 @@ export function SensorsPage() {
   const [params, setParams] = useSearchParams();
   const filters = readSensorFilters(params);
   const selection = useSensorSelection();
-  const { sensors, alertsState, statuses, now, retryAlerts } = useSensorStatuses();
+  const { scope } = useSelectedTower();
+  const { sensors, alertsState, statuses, now, retryAlerts } = useSensorStatuses(scope);
 
   const rows = useMemo<Row[]>(
     () =>

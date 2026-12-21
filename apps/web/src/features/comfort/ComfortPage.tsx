@@ -8,6 +8,7 @@ import styles from '../dashboards/Dashboards.module.css';
 import { SensorDetailPanel } from '../sensors/SensorDetailPanel';
 import { withSensorView } from '../sensors/sensorView';
 import { useSensorSelection } from '../sensors/useSensorSelection';
+import { useSelectedTower } from '../towers/TowerProvider';
 import { COMFORT_LABEL } from './comfortCopy';
 
 function ppmOf(zone: object): number | null {
@@ -25,7 +26,8 @@ export function ComfortPage() {
   const isAdmin = role === 'ADMIN';
   const [params] = useSearchParams();
   const selection = useSensorSelection();
-  const comfort = useComfort(role);
+  const { scope } = useSelectedTower();
+  const comfort = useComfort(role, scope);
   // El residente nunca abre el detalle (ni se monta su panel), aunque la URL traiga ?sensor=.
   const openSensor = isAdmin ? selection.view.sensorId : undefined;
 

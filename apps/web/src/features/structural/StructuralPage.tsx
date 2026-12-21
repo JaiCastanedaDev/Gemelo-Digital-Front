@@ -12,12 +12,14 @@ import { AlertsNotice, SensorStatusBadge } from '../sensors/StatusParts';
 import { withSensorView } from '../sensors/sensorView';
 import { useSensorSelection } from '../sensors/useSensorSelection';
 import { useSensorStatuses } from '../sensors/useSensorStatuses';
+import { useSelectedTower } from '../towers/TowerProvider';
 
 export function StructuralPage() {
   const [params] = useSearchParams();
   const selection = useSensorSelection();
-  const structural = useDashboardStructural();
-  const { sensors, alertsState, statuses, now, retryAlerts } = useSensorStatuses();
+  const { scope } = useSelectedTower();
+  const structural = useDashboardStructural(scope);
+  const { sensors, alertsState, statuses, now, retryAlerts } = useSensorStatuses(scope);
   const structuralSensors = useMemo(
     () => (sensors.data?.data ?? []).filter((s) => s.category === 'structural'),
     [sensors.data],

@@ -10,13 +10,15 @@ import styles from '../dashboards/Dashboards.module.css';
 import { SensorDetailPanel } from '../sensors/SensorDetailPanel';
 import { withSensorView } from '../sensors/sensorView';
 import { useSensorSelection } from '../sensors/useSensorSelection';
+import { useSelectedTower } from '../towers/TowerProvider';
 import { WeeklyConsumptionChart } from './WeeklyConsumptionChart';
 
 export function ConsumptionPage() {
   const [params] = useSearchParams();
   const selection = useSensorSelection();
-  const consumption = useDashboardConsumption();
-  const sensors = useSensors();
+  const { scope } = useSelectedTower();
+  const consumption = useDashboardConsumption(scope);
+  const sensors = useSensors({ tower: scope });
   const meters = useMemo(() => (sensors.data?.data ?? []).filter((s) => s.category === 'consumption'), [sensors.data]);
   const options = useMemo(() => {
     const palette = seriesPalette();

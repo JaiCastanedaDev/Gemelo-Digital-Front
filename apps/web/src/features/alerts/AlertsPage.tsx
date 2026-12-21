@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router';
 import { useSession } from '../../app/session/SessionProvider';
 import { AlertLevelLegend } from '../../ui/AlertLevelLegend';
 import { DataState } from '../../ui/DataState';
+import { useSelectedTower } from '../towers/TowerProvider';
 import { AlertDetailPanel } from './AlertDetailPanel';
 import { AlertFiltersBar } from './AlertFiltersBar';
 import { AlertList } from './AlertList';
@@ -21,7 +22,8 @@ export function AlertsPage() {
   const [params, setParams] = useSearchParams();
   const view = readAlertsView(params);
   const role = session?.claims.role ?? 'RESIDENTE';
-  const query = useAlerts(role, apiFilters(view));
+  const { scope } = useSelectedTower();
+  const query = useAlerts(role, apiFilters(view), scope);
 
   // Siempre incluye el sensor activo: si no aparece en el resultado actual, el filtro debe seguir visible y poder quitarse.
   const sensorOptions = useMemo(() => {

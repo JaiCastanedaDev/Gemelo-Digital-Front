@@ -2,6 +2,7 @@ import type { MaintenanceTask } from '@gd/api';
 import { formatDateTime, formatDue, isOverdue } from '@gd/domain';
 import { TriangleAlert } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { useSelectedTower } from '../towers/TowerProvider';
 import styles from './Maintenance.module.css';
 
 interface TaskListProps {
@@ -19,6 +20,8 @@ function whenText(task: MaintenanceTask): string {
 }
 
 export function TaskList({ tasks, now, label, canAct, onComplete, onViewEvidence }: TaskListProps) {
+  const { scope, towers, nameOf } = useSelectedTower();
+  const showTower = scope === null && towers.length > 0;
   return (
     <ul className={styles.list} aria-label={label}>
       {tasks.map((task) => {
@@ -29,6 +32,11 @@ export function TaskList({ tasks, now, label, canAct, onComplete, onViewEvidence
             <time className={styles.taskWhen}>{whenText(task)}</time>
             <div className={styles.taskBody}>
               <p className={styles.description}>{task.description}</p>
+              {showTower && (
+                <p className={styles.meta}>
+                  <span className={styles.badge}>{nameOf(task.tower_id)}</span>
+                </p>
+              )}
               {overdue && (
                 <p className={styles.meta}>
                   <span className={styles.badge}>

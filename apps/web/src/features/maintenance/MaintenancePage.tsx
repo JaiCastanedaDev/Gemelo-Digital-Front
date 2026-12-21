@@ -13,6 +13,7 @@ import { EvidenceDialog } from './EvidenceDialog';
 import styles from './Maintenance.module.css';
 import { TAB_LABEL, TAB_STATUS, TASK_TABS, readMaintenanceView, withMaintenanceView, type TaskTab } from './maintenanceView';
 import { TaskList } from './TaskList';
+import { useSelectedTower } from '../towers/TowerProvider';
 
 const LIST_LABEL: Record<TaskTab, string> = {
   pendientes: 'Tareas pendientes',
@@ -28,7 +29,8 @@ const EMPTY_LABEL: Record<TaskTab, string> = {
 export function MaintenancePage() {
   const [params, setParams] = useSearchParams();
   const view = readMaintenanceView(params);
-  const tasks = useMaintenance(); // una sola consulta; las pestañas filtran en el cliente (conteos y cambio instantáneo)
+  const { scope } = useSelectedTower();
+  const tasks = useMaintenance(undefined, { tower: scope }); // una sola consulta; las pestañas filtran en el cliente (conteos y cambio instantáneo)
   const now = useNow();
   const wide = useMediaQuery('(min-width: 768px)');
   const baseId = useId();

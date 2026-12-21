@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../../app/errorMessage';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
+import { useSelectedTower } from '../towers/TowerProvider';
 import styles from './Maintenance.module.css';
 
 interface Props {
@@ -21,6 +22,12 @@ interface Errors {
 
 export function CreateTaskDialog({ initialDescription, onClose, onCreated }: Props) {
   const create = useCreateTask();
+  const { scope, towers } = useSelectedTower();
+  // Valor del <select>: id de torre, o '' para "Conjunto / zonas comunes" (se envía como tower_id: null).
+  // Mientras no se toque, sigue a la torre elegida (que puede resolverse tras montar el diálogo).
+  const [chosenTower, setTowerId] = useState<string | null>(null);
+  const towerId = chosenTower ?? (scope && scope !== 'common' ? scope : '');
+  const towerFieldId = useId();
   const [description, setDescription] = useState(initialDescription);
   const [dueDate, setDueDate] = useState('');
   const [errors, setErrors] = useState<Errors>({});
@@ -48,7 +55,7 @@ export function CreateTaskDialog({ initialDescription, onClose, onCreated }: Pro
     }
     setErrors({});
     try {
-      const task = await create.mutateAsync({ description: description.trim(), due_date: dueDate || null });
+      const task = await create.mutateAsync({ description: description.trim(), due_date: dueDate || null, tower_id: towerId || null });
       onCreated(task);
     } catch (error) {
       const fields = error instanceof ApiError ? error.fieldErrors : [];
@@ -95,6 +102,19 @@ export function CreateTaskDialog({ initialDescription, onClose, onCreated }: Pro
             </p>
           )}
         </div>
+        {towers.length > 0 && (
+          <div className={styles.field}>
+            <label htmlFor={towerFieldId}>Torre</label>
+            <select id={towerFieldId} value={towerId} onChange={(e) => setTowerId(e.target.value)}>
+              <option value="">Conjunto / zonas comunes</option>
+              {towers.map((t) => (
+                <option key={t.tower_id} value={t.tower_id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className={styles.field}>
           <label htmlFor={dueId}>Fecha de vencimiento (opcional)</label>
           <input

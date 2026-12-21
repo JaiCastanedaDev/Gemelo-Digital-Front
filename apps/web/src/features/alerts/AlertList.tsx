@@ -3,6 +3,7 @@ import { formatRelative } from '@gd/domain';
 import { Link } from 'react-router';
 import { StatusBadge } from '../../ui/StatusBadge';
 import { useNow } from '../../ui/useNow';
+import { useSelectedTower } from '../towers/TowerProvider';
 import { categoryLabel } from './alertCopy';
 import { writeAlertsView, type AlertsView } from './alertFilters';
 import styles from './Alerts.module.css';
@@ -15,6 +16,8 @@ interface AlertListProps {
 
 export function AlertList({ alerts, view, isAdmin }: AlertListProps) {
   const now = useNow();
+  const { scope, towers, nameOf } = useSelectedTower();
+  const showTower = scope === null && towers.length > 0;
   return (
     <ul className={styles.list} aria-label="Alertas">
       {alerts.map((alert) => (
@@ -36,6 +39,7 @@ export function AlertList({ alerts, view, isAdmin }: AlertListProps) {
               {isAdmin && isAdminAlert(alert) && alert.occurrence_count > 1 && (
                 <span className={styles.tag}>×{alert.occurrence_count} ocurrencias</span>
               )}
+              {showTower && <span className={styles.tag}>{nameOf(alert.tower_id)}</span>}
               {alert.acknowledged && <span className={styles.tag}>Revisada</span>}
             </span>
           </Link>

@@ -161,7 +161,7 @@ describe('RealtimeProvider', () => {
     });
 
     expect(banner).toHaveTextContent('1 alerta crítica sin revisar');
-    expect(within(toastRegion()).getAllByText('Aceleración superior al umbral configurado')).toHaveLength(1);
+    expect(within(toastRegion()).getAllByText(/Aceleración superior al umbral configurado/)).toHaveLength(1);
   });
 
   it('al cerrar sesión y entrar otro usuario no hereda las notificaciones ni el título del anterior', async () => {

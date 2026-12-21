@@ -14,3 +14,4 @@ export * from './comfort';
 export * from './maintenance';
 export * from './reports';
 export * from './consumptionWeekly';
+export * from './floors';

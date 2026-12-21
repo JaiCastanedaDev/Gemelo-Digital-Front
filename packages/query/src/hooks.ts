@@ -3,6 +3,7 @@ import type {
   AlertListResidente,
   ComfortResidente,
   DashboardConsumption,
+  DashboardConsumptionDaily,
   DashboardGeneral,
   DashboardStructural,
   Role,
@@ -49,6 +50,15 @@ export function useDashboardConsumption(tower: TowerScope = null): UseQueryResul
   return useQuery({
     queryKey: queryKeys.dashboard.consumption(tower),
     queryFn: ({ signal }) => api.dashboard.consumption(signal, tower),
+    refetchInterval: POLL_INTERVALS_MS.dashboardConsumption,
+  });
+}
+
+export function useDashboardConsumptionDaily(tower: TowerScope = null): UseQueryResult<DashboardConsumptionDaily> {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.dashboard.consumptionDaily(tower),
+    queryFn: ({ signal }) => api.dashboard.consumptionDaily(signal, tower),
     refetchInterval: POLL_INTERVALS_MS.dashboardConsumption,
   });
 }

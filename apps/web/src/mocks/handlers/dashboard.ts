@@ -99,4 +99,26 @@ export const dashboardHandlers = [
       by_unit: byUnit,
     });
   }),
+  http.get('*/api/v1/dashboard/consumption/daily', ({ request }) => {
+    const auth = authenticate(request);
+    if (auth instanceof Response) return auth;
+    const scope = resolveMockTowerScope(new URL(request.url));
+    if (scope instanceof Response) return scope;
+    if (db.scenario === 'vacio') return HttpResponse.json({ days: 7, by_unit: [] });
+    // Torre 1 y torre 2 se reparten el consumo; las zonas comunes ponen el resto. En "crítico" el agua se dispara los últimos días.
+    const share = scope === undefined ? 1 : scope === null ? 0.4 : scope === 'tower-1' ? 0.8 : 0.9;
+    const bogota = new Date(Date.now() - 5 * 3_600_000);
+    const today = Date.UTC(bogota.getUTCFullYear(), bogota.getUTCMonth(), bogota.getUTCDate());
+    const dates = Array.from({ length: 7 }, (_, i) => new Date(today - (6 - i) * 86_400_000).toISOString().slice(0, 10));
+    const energy = [58, 61, 57, 60, 59, 52, 48];
+    const water = [5.4, 5.6, 5.3, 5.5, db.scenario === 'critico' ? 9.8 : 5.4, db.scenario === 'critico' ? 12.4 : 5.2, db.scenario === 'critico' ? 13.6 : 5.1];
+    const series = (values: number[]) => dates.map((date, i) => ({ date, total: Math.round((values[i] ?? 0) * share * 10) / 10 }));
+    return HttpResponse.json({
+      days: 7,
+      by_unit: [
+        { unit: 'kWh', daily: series(energy) },
+        { unit: 'm³', daily: series(water) },
+      ],
+    });
+  }),
 ];

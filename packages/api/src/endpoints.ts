@@ -4,6 +4,7 @@ import {
   comfortAdminSchema,
   comfortResidenteSchema,
   dashboardConsumptionSchema,
+  dashboardConsumptionDailySchema,
   dashboardGeneralSchema,
   dashboardStructuralSchema,
 } from './schemas/dashboard';
@@ -57,6 +58,8 @@ export function createApi(http: HttpClient) {
         http.get('/dashboard/structural', { schema: dashboardStructuralSchema, query: towerQuery(tower), signal }),
       consumption: (signal?: AbortSignal, tower?: TowerScope) =>
         http.get('/dashboard/consumption', { schema: dashboardConsumptionSchema, query: towerQuery(tower), signal }),
+      consumptionDaily: (signal?: AbortSignal, tower?: TowerScope) =>
+        http.get('/dashboard/consumption/daily', { schema: dashboardConsumptionDailySchema, query: towerQuery(tower), signal }),
       comfortAdmin: (signal?: AbortSignal, tower?: TowerScope) =>
         http.get('/dashboard/comfort', { schema: comfortAdminSchema, query: towerQuery(tower), signal }),
       comfortResidente: (signal?: AbortSignal, tower?: TowerScope) =>

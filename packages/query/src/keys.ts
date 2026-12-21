@@ -13,6 +13,7 @@ export const queryKeys = {
   dashboard: {
     general: (tower?: TowerScope) => withTower(['gd', 'dashboard', 'general'] as const, tower),
     structural: (tower?: TowerScope) => withTower(['gd', 'dashboard', 'structural'] as const, tower),
+    consumptionDaily: (tower?: TowerScope) => withTower(['gd', 'dashboard', 'consumption-daily'] as const, tower),
     consumption: (tower?: TowerScope) => withTower(['gd', 'dashboard', 'consumption'] as const, tower),
     comfort: (role: Role, tower?: TowerScope) => withTower(['gd', 'dashboard', 'comfort', role] as const, tower),
   },

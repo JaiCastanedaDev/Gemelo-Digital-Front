@@ -33,6 +33,14 @@ export const dashboardConsumptionSchema = z.object({
 });
 export type DashboardConsumption = z.infer<typeof dashboardConsumptionSchema>;
 
+export const dashboardConsumptionDailySchema = z.object({
+  days: z.number().int().optional(),
+  by_unit: z.array(
+    z.object({ unit: z.string(), daily: z.array(z.object({ date: z.string(), total: z.number() })) }),
+  ),
+});
+export type DashboardConsumptionDaily = z.infer<typeof dashboardConsumptionDailySchema>;
+
 export const comfortIndexSchema = z.enum(['BUENO', 'REGULAR', 'MALO']);
 
 const comfortZoneBase = {

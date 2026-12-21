@@ -12,6 +12,7 @@ import { withSensorView } from '../sensors/sensorView';
 import { useSensorSelection } from '../sensors/useSensorSelection';
 import { useSelectedTower } from '../towers/TowerProvider';
 import { useViewRole } from '../../app/layout/ViewRole';
+import { ConsumptionWeekCard } from './ConsumptionWeekCard';
 import { WeeklyConsumptionChart } from './WeeklyConsumptionChart';
 
 export function ConsumptionPage() {
@@ -42,6 +43,7 @@ export function ConsumptionPage() {
       </header>
       <div className={styles.layout} data-detail={selection.view.sensorId ? 'open' : undefined}>
         <div className={styles.column}>
+          <ConsumptionWeekCard />
           <DataState
             label="consumos"
             query={consumption}

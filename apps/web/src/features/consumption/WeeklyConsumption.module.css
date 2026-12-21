@@ -4,3 +4,8 @@
 .insight { margin: 0; padding: var(--space-3); background: var(--bg); border-radius: 10px; font-size: 0.875rem; }
 .skeleton { height: 200px; border-radius: 10px; background: var(--border); }
 .error { margin: 0; padding: var(--space-3); border-radius: 10px; background: var(--status-critical-bg); color: var(--status-critical-fg); }
+.cardHeader { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: space-between; align-items: center; margin-bottom: var(--space-2); }
+.cardHeader h2 { margin: 0; font-size: 15px; font-weight: 800; }
+.metricToggle { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+.metricToggle button { border: 0; background: none; color: var(--text-muted); font: 600 13px var(--font-sans); padding: 7px 12px; border-radius: 8px; cursor: pointer; min-height: 36px; }
+.metricToggle button[aria-pressed='true'] { background: var(--accent); color: var(--accent-text); }

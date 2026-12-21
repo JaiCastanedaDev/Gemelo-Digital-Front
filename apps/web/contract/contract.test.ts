@@ -99,7 +99,7 @@ describe.skipIf(!enabled)('contrato con el backend real', () => {
     }
     const comfort = (await (await raw('/dashboard/comfort', session.getAccessToken())).json()) as { zones: Record<string, unknown>[] };
     for (const zone of comfort.zones) expect(zone).not.toHaveProperty('ppm');
-    for (const path of ['/sensors', '/dashboard/structural', '/dashboard/consumption', '/maintenance', '/reports/structural_health']) {
+    for (const path of ['/sensors', '/dashboard/structural', '/maintenance', '/reports/structural_health']) {
       expect((await raw(path, session.getAccessToken())).status, path).toBe(403);
     }
     expect(drifts).toEqual([]);
@@ -198,6 +198,17 @@ describe.skipIf(!enabled)('contrato con el backend real', () => {
       const common = await api.sensors.list(undefined, 'common');
       for (const s of common.data) expect(s.tower_id ?? null).toBeNull();
       expect(drifts).toEqual([]);
+    });
+
+    it('el consumo diario trae 7 días por unidad y lo puede leer el residente', async () => {
+      const admin = await client(ADMIN);
+      const { towers } = await admin.api.towers.list();
+      const res = await admin.api.dashboard.consumptionDaily(undefined, towers[0]?.tower_id);
+      expect(res.by_unit.length).toBeGreaterThan(0);
+      for (const u of res.by_unit) expect(u.daily).toHaveLength(7);
+      expect(admin.drifts).toEqual([]);
+      const resident = await client(RESIDENT);
+      expect((await resident.api.dashboard.consumptionDaily()).by_unit.length).toBeGreaterThan(0);
     });
 
     it('una torre inexistente responde 404 (no una lista vacía)', async () => {

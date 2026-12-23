@@ -16,7 +16,8 @@
     "contract": "vitest run -c vitest.contract.config.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "e2e": "pnpm prepare:3d && playwright test"
+    "e2e": "pnpm prepare:3d && playwright test",
+    "build:cloudflare": "pnpm build && node scripts/cloudflare-headers.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
